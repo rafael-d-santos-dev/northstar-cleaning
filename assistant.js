@@ -7,435 +7,183 @@ function escapeHtml(str) {
     .replaceAll("'", '&#39;')
 }
 
-const RESET_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>'
+/**
+ * Inline Scope Helper integrated into the Space Choice section.
+ * Replaces the floating chatbot launcher with an optional, transparent guided path finder.
+ */
+export function initScopeHelper({ mountTarget, paths, icon, onApplyPath }) {
+  if (!mountTarget || !Array.isArray(paths)) return
 
-export function initAssistant({ mountTarget, services, plans, icon, onSelectService }) {
-  if (!mountTarget || !Array.isArray(services) || !Array.isArray(plans)) return
+  const pathById = Object.fromEntries(paths.map(p => [p.id, p]))
 
-  const serviceByTitle = Object.fromEntries(services.map(s => [s.title, s]))
-  const planByName = Object.fromEntries(plans.map(p => [p.name, p]))
-
-  const root = document.createElement('aside')
-  root.className = 'assistant-root'
-  root.setAttribute('aria-label', 'NorthStar Cleaning Service Advisor')
-
-  root.innerHTML = `
-    <button
-      type="button"
-      class="assistant-launcher"
-      id="assistantLauncher"
-      aria-expanded="false"
-      aria-controls="assistantPanel"
-      aria-label="Open Service Advisor (Interactive Demo Concept)"
-    >
-      <span class="assistant-launcher__icon">${icon.sparkles}</span>
-      <span>Service Advisor</span>
-    </button>
-
-    <section
-      class="assistant-panel"
-      id="assistantPanel"
-      role="dialog"
-      aria-modal="false"
-      aria-labelledby="assistantTitle"
-      hidden
-    >
-      <header class="assistant-header">
-        <div class="assistant-header__title-wrap">
-          <h2 class="assistant-header__title" id="assistantTitle">Service Advisor</h2>
-          <span class="assistant-header__badge">Interactive Demo Concept</span>
+  mountTarget.innerHTML = `
+    <div class="scope-helper">
+      <div class="scope-helper__bar">
+        <div class="scope-helper__prompt">
+          <span class="scope-helper__label">Unsure which level of care fits your space?</span>
+          <span class="scope-helper__hint">Use our guided path selector to narrow down the right starting point.</span>
         </div>
-        <div class="assistant-header__actions">
-          <button
-            type="button"
-            class="assistant-icon-btn"
-            id="assistantReset"
-            aria-label="Reset conversation"
-            title="Reset conversation"
-          >
-            ${RESET_ICON}
-          </button>
-          <button
-            type="button"
-            class="assistant-icon-btn"
-            id="assistantClose"
-            aria-label="Close Service Advisor"
-            title="Close Service Advisor"
-          >
-            ${icon.x}
-          </button>
-        </div>
-      </header>
+        <button
+          type="button"
+          class="btn-text scope-helper__toggle"
+          id="scopeHelperToggle"
+          aria-expanded="false"
+          aria-controls="scopeHelperPanel"
+        >
+          <span>Open path guide</span>
+          ${icon.chevronDown}
+        </button>
+      </div>
 
-      <div class="assistant-messages" id="assistantMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
-      <div class="assistant-actions" id="assistantActions"></div>
-    </section>
+      <div class="scope-helper__panel" id="scopeHelperPanel" hidden>
+        <div class="scope-helper__grid">
+          <div class="scope-helper__questions">
+            <fieldset class="scope-fieldset">
+              <legend>1. What kind of space is this?</legend>
+              <div class="scope-options" role="radiogroup" aria-label="Space kind">
+                <button type="button" class="scope-opt" data-q="space" data-val="Home" aria-pressed="false">Home / Apartment</button>
+                <button type="button" class="scope-opt" data-q="space" data-val="Workplace" aria-pressed="false">Office / Workplace</button>
+              </div>
+            </fieldset>
+
+            <fieldset class="scope-fieldset">
+              <legend>2. What is the current situation?</legend>
+              <div class="scope-options" role="radiogroup" aria-label="Situation">
+                <button type="button" class="scope-opt" data-q="need" data-val="routine" aria-pressed="false">Regular upkeep</button>
+                <button type="button" class="scope-opt" data-q="need" data-val="reset" aria-pressed="false">Move-in, move-out, or deep reset</button>
+                <button type="button" class="scope-opt" data-q="need" data-val="workplace" aria-pressed="false">Scheduled team workspace care</button>
+              </div>
+            </fieldset>
+
+            <fieldset class="scope-fieldset">
+              <legend>3. Preferred cadence</legend>
+              <div class="scope-options" role="radiogroup" aria-label="Cadence">
+                <button type="button" class="scope-opt" data-q="cadence" data-val="One-time / Move-in" aria-pressed="false">One-time</button>
+                <button type="button" class="scope-opt" data-q="cadence" data-val="Weekly" aria-pressed="false">Weekly</button>
+                <button type="button" class="scope-opt" data-q="cadence" data-val="Bi-weekly" aria-pressed="false">Bi-weekly</button>
+                <button type="button" class="scope-opt" data-q="cadence" data-val="Monthly" aria-pressed="false">Monthly</button>
+              </div>
+            </fieldset>
+          </div>
+
+          <div class="scope-helper__result" id="scopeHelperResult" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
   `
 
-  mountTarget.appendChild(root)
+  const toggleBtn = mountTarget.querySelector('#scopeHelperToggle')
+  const panel = mountTarget.querySelector('#scopeHelperPanel')
+  const resultEl = mountTarget.querySelector('#scopeHelperResult')
+  const state = {
+    space: null,
+    need: null,
+    cadence: null,
+  }
 
-  const launcher = root.querySelector('#assistantLauncher')
-  const panel = root.querySelector('#assistantPanel')
-  const resetBtn = root.querySelector('#assistantReset')
-  const closeBtn = root.querySelector('#assistantClose')
-  const messagesEl = root.querySelector('#assistantMessages')
-  const actionsEl = root.querySelector('#assistantActions')
+  function resolveRecommendation() {
+    if (state.space === 'Workplace' || state.need === 'workplace') {
+      return {
+        path: pathById['workplace-rhythm'],
+        space: 'Workplace',
+        frequency: state.cadence || 'Weekly',
+      }
+    }
+    if (state.need === 'reset' || state.cadence === 'One-time / Move-in') {
+      return {
+        path: pathById['deep-reset'],
+        space: state.space || 'Home',
+        frequency: state.cadence || 'One-time / Move-in',
+      }
+    }
+    if (state.need === 'routine' || state.space === 'Home') {
+      return {
+        path: pathById['recurring-care'],
+        space: 'Home',
+        frequency: state.cadence || 'Bi-weekly',
+      }
+    }
+    return null
+  }
 
-  function renderServiceCard(service) {
-    if (!service) return ''
-    return `
-      <div class="assistant-card">
-        <div class="assistant-card__head">
-          <span class="assistant-card__title">${escapeHtml(service.title)}</span>
+  function renderResult() {
+    const rec = resolveRecommendation()
+    if (!rec || !rec.path) {
+      resultEl.innerHTML = `
+        <div class="scope-result__empty">
+          <div class="scope-result__eyebrow">Path recommendation</div>
+          <p>Select any option on the left to see a suggested cleaning path and pre-fill your estimate request.</p>
         </div>
-        <p class="assistant-card__desc">${escapeHtml(service.desc)}</p>
-        <ul class="assistant-card__list">
-          ${service.features.map(f => `<li>${icon.checkSmall} <span>${escapeHtml(f)}</span></li>`).join('')}
-        </ul>
-      </div>
-    `
-  }
-
-  function renderPlanCard(plan) {
-    if (!plan) return ''
-    return `
-      <div class="assistant-card">
-        <div class="assistant-card__head">
-          <span class="assistant-card__title">${escapeHtml(plan.name)}${plan.featured ? ' · Most Popular' : ''}</span>
-          <span class="assistant-card__price">${escapeHtml(plan.price)} ${escapeHtml(plan.unit)}</span>
-        </div>
-        <p class="assistant-card__desc">${escapeHtml(plan.desc)}</p>
-        <ul class="assistant-card__list">
-          ${plan.features.map(f => `<li>${icon.checkSmall} <span>${escapeHtml(f)}</span></li>`).join('')}
-        </ul>
-      </div>
-    `
-  }
-
-  function renderDemoDisclaimer(text) {
-    return `<div class="assistant-msg__note">${icon.info}<span>${escapeHtml(text)}</span></div>`
-  }
-
-  function appendMessage(sender, htmlContent) {
-    const wrapper = document.createElement('div')
-    wrapper.className = `assistant-msg assistant-msg--${sender}`
-    wrapper.innerHTML = `<div class="assistant-msg__bubble">${htmlContent}</div>`
-    messagesEl.appendChild(wrapper)
-    messagesEl.scrollTop = messagesEl.scrollHeight
-  }
-
-  function appendUserMessage(text) {
-    appendMessage('user', escapeHtml(text))
-  }
-
-  function getStepConfig(step) {
-    switch (step) {
-      case 'welcome':
-        return {
-          botHtml: `Hi! I'm the NorthStar Service Advisor. Tell me what you're looking for and I'll guide you to one of our existing services or illustrative plans.`,
-          actions: [
-            { label: 'Which service do I need?', next: 'choose_service' },
-            { label: 'Explore pricing plans', next: 'explore_plans' },
-            { label: "What's included?", next: 'whats_included' },
-            { label: 'How do I request a quote?', next: 'how_to_quote' },
-          ],
-        }
-
-      case 'choose_service':
-        return {
-          botHtml: `What kind of space or cleaning are you looking for?`,
-          actions: [
-            { label: 'Home cleaning (Residential)', next: 'service_residential' },
-            { label: 'Office or workplace (Commercial)', next: 'service_commercial' },
-            { label: 'Move-in / intensive (Deep Cleaning)', next: 'service_deep' },
-            { label: 'Not sure yet', next: 'service_unsure' },
-            { label: 'Back to topics', next: 'welcome', variant: 'subtle' },
-          ],
-        }
-
-      case 'service_residential': {
-        const svc = serviceByTitle['Residential Cleaning']
-        return {
-          botHtml: `
-            <strong>Residential Cleaning</strong> fits routine home upkeep:
-            ${renderServiceCard(svc)}
-            ${renderDemoDisclaimer('Next step: submit a demonstration inquiry using the quote form below.')}
-          `,
-          actions: [
-            { label: 'Select Residential Cleaning in Quote Form', selectValue: 'Residential Cleaning', variant: 'primary' },
-            { label: 'Match a plan by space size', next: 'explore_plans' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
-          ],
-        }
-      }
-
-      case 'service_commercial': {
-        const svc = serviceByTitle['Commercial Cleaning']
-        return {
-          botHtml: `
-            <strong>Commercial Cleaning</strong> is designed for offices, retail, and workplaces:
-            ${renderServiceCard(svc)}
-            ${renderDemoDisclaimer('Commercial requests use the quote form to describe your workspace details (demo only).')}
-          `,
-          actions: [
-            { label: 'Select Commercial Cleaning in Quote Form', selectValue: 'Commercial Cleaning', variant: 'primary' },
-            { label: 'How do I request a quote?', next: 'how_to_quote' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
-          ],
-        }
-      }
-
-      case 'service_deep': {
-        const svc = serviceByTitle['Deep Cleaning']
-        return {
-          botHtml: `
-            <strong>Deep Cleaning</strong> is tailored for move-ins, move-outs, or intensive detail:
-            ${renderServiceCard(svc)}
-            ${renderDemoDisclaimer('For recurring or sized packages, our Professional and Premium plans also include deep clean checklists.')}
-          `,
-          actions: [
-            { label: 'Select Deep Cleaning in Quote Form', selectValue: 'Deep Cleaning', variant: 'primary' },
-            { label: 'Match a plan by space size', next: 'explore_plans' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
-          ],
-        }
-      }
-
-      case 'service_unsure':
-        return {
-          botHtml: `
-            No problem! You can check our plans by space size, or choose <strong>"Not sure yet"</strong> in the quote form and describe your space in the message field.
-            ${renderDemoDisclaimer('The contact form submits a portfolio demonstration request — no real booking is created.')}
-          `,
-          actions: [
-            { label: 'Select "Not sure yet" in Quote Form', selectValue: 'Not sure yet', variant: 'primary' },
-            { label: 'Explore pricing plans by size', next: 'explore_plans' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
-          ],
-        }
-
-      case 'explore_plans':
-        return {
-          botHtml: `
-            Our three illustrative plans are organized by space size and checklist scope. How large is your space?
-            ${renderDemoDisclaimer('Prices shown are illustrative portfolio concepts, not a guaranteed final quote.')}
-          `,
-          actions: [
-            { label: 'Up to 1,000 sq ft (Essential)', next: 'plan_essential' },
-            { label: 'Up to 2,500 sq ft (Professional)', next: 'plan_professional' },
-            { label: 'Up to 4,000 sq ft (Premium)', next: 'plan_premium' },
-            { label: 'Compare all 3 plans', next: 'compare_plans' },
-            { label: 'Back to topics', next: 'welcome', variant: 'subtle' },
-          ],
-        }
-
-      case 'plan_essential': {
-        const plan = planByName['Essential']
-        return {
-          botHtml: `
-            For spaces <strong>up to 1,000 sq ft</strong>, the <strong>Essential</strong> plan fits best:
-            ${renderPlanCard(plan)}
-            ${renderDemoDisclaimer('Illustrative portfolio pricing — use the form to send a demonstration request.')}
-          `,
-          actions: [
-            { label: 'Select Essential Plan ($89) in Form', selectValue: 'Essential Plan ($89)', variant: 'primary' },
-            { label: 'Check another size', next: 'explore_plans' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
-          ],
-        }
-      }
-
-      case 'plan_professional': {
-        const plan = planByName['Professional']
-        return {
-          botHtml: `
-            For spaces <strong>up to 2,500 sq ft</strong>, the <strong>Professional</strong> plan fits best:
-            ${renderPlanCard(plan)}
-            ${renderDemoDisclaimer('Illustrative portfolio pricing — use the form to send a demonstration request.')}
-          `,
-          actions: [
-            { label: 'Select Professional Plan ($149) in Form', selectValue: 'Professional Plan ($149)', variant: 'primary' },
-            { label: 'Check another size', next: 'explore_plans' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
-          ],
-        }
-      }
-
-      case 'plan_premium': {
-        const plan = planByName['Premium']
-        return {
-          botHtml: `
-            For large or busy spaces <strong>up to 4,000 sq ft</strong>, the <strong>Premium</strong> plan fits best:
-            ${renderPlanCard(plan)}
-            ${renderDemoDisclaimer('Illustrative portfolio pricing — use the form to send a demonstration request.')}
-          `,
-          actions: [
-            { label: 'Select Premium Plan ($229) in Form', selectValue: 'Premium Plan ($229)', variant: 'primary' },
-            { label: 'Check another size', next: 'explore_plans' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
-          ],
-        }
-      }
-
-      case 'compare_plans':
-        return {
-          botHtml: `
-            Here is a quick overview of all three illustrative plans:
-            ${plans.map(renderPlanCard).join('')}
-            ${renderDemoDisclaimer('Select a size option below to pre-fill that plan in the quote form.')}
-          `,
-          actions: [
-            { label: 'Choose Essential ($89)', selectValue: 'Essential Plan ($89)' },
-            { label: 'Choose Professional ($149)', selectValue: 'Professional Plan ($149)' },
-            { label: 'Choose Premium ($229)', selectValue: 'Premium Plan ($229)' },
-            { label: 'Back to topics', next: 'welcome', variant: 'subtle' },
-          ],
-        }
-
-      case 'whats_included':
-        return {
-          botHtml: `Which service checklist or product detail would you like to inspect?`,
-          actions: [
-            { label: 'Residential checklist', next: 'service_residential' },
-            { label: 'Commercial checklist', next: 'service_commercial' },
-            { label: 'Deep Cleaning checklist', next: 'service_deep' },
-            { label: 'Eco-friendly products & plans', next: 'eco_info' },
-            { label: 'Back to topics', next: 'welcome', variant: 'subtle' },
-          ],
-        }
-
-      case 'eco_info':
-        return {
-          botHtml: `
-            Every NorthStar plan (<strong>Essential</strong>, <strong>Professional</strong>, and <strong>Premium</strong>) includes <strong>eco-friendly products</strong>.
-            <br /><br />
-            Standard plans scale from <strong>1 cleaning specialist</strong> (up to 1,000 sq ft) to <strong>2 specialists</strong> (up to 2,500 sq ft) and <strong>3 specialists with a dedicated team lead</strong> (up to 4,000 sq ft).
-            ${renderDemoDisclaimer('Want a specific checklist? Pick a service or plan to continue.')}
-          `,
-          actions: [
-            { label: 'Explore pricing plans', next: 'explore_plans' },
-            { label: 'Which service do I need?', next: 'choose_service' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
-          ],
-        }
-
-      case 'how_to_quote':
-        return {
-          botHtml: `
-            To submit a quote request:
-            <ol class="assistant-msg__steps">
-              <li>Choose a service or plan (or pick <strong>"Not sure yet"</strong>).</li>
-              <li>Enter your <strong>Full Name</strong>, <strong>Email</strong>, optional <strong>Phone</strong>, and a <strong>Message</strong> with your space details.</li>
-              <li>Click <strong>Send Request</strong>.</li>
-            </ol>
-            ${renderDemoDisclaimer('This is an illustrative portfolio concept — submitting the form stores a demo inquiry without sending real emails or confirming a booking.')}
-          `,
-          actions: [
-            { label: 'Go to Quote Form', navigateOnly: true, variant: 'primary' },
-            { label: 'Help me choose a service', next: 'choose_service' },
-            { label: 'Explore pricing plans', next: 'explore_plans' },
-          ],
-        }
-
-      default:
-        return getStepConfig('welcome')
-    }
-  }
-
-  function renderActions(actions) {
-    actionsEl.innerHTML = ''
-    const primaryActions = actions.filter(a => a.variant === 'primary')
-    const chipActions = actions.filter(a => a.variant !== 'primary')
-
-    primaryActions.forEach(action => {
-      const btn = document.createElement('button')
-      btn.type = 'button'
-      btn.className = 'assistant-chip assistant-chip--primary'
-      btn.innerHTML = `<span>${escapeHtml(action.label)}</span> ${icon.arrowRight}`
-      btn.addEventListener('click', () => handleAction(action))
-      actionsEl.appendChild(btn)
-    })
-
-    if (chipActions.length > 0) {
-      const chipsRow = document.createElement('div')
-      chipsRow.className = 'assistant-chips'
-      chipActions.forEach(action => {
-        const btn = document.createElement('button')
-        btn.type = 'button'
-        btn.className = `assistant-chip${action.variant === 'subtle' ? ' assistant-chip--subtle' : ''}`
-        btn.textContent = action.label
-        btn.addEventListener('click', () => handleAction(action))
-        chipsRow.appendChild(btn)
-      })
-      actionsEl.appendChild(chipsRow)
-    }
-  }
-
-  function goToStep(step, userEcho = null) {
-    if (userEcho) {
-      appendUserMessage(userEcho)
-    }
-    const config = getStepConfig(step)
-    appendMessage('bot', config.botHtml)
-    renderActions(config.actions)
-  }
-
-  function handleAction(action) {
-    if (action.selectValue || action.navigateOnly) {
-      closePanel({ restoreFocus: false })
-      if (typeof onSelectService === 'function') {
-        onSelectService(action.selectValue || null)
-      }
+      `
       return
     }
-    if (action.next) {
-      goToStep(action.next, action.label)
+
+    const { path, space, frequency } = rec
+    resultEl.innerHTML = `
+      <div class="scope-result__card">
+        <div class="scope-result__eyebrow">Suggested path · ${escapeHtml(path.num)}</div>
+        <h3 class="scope-result__title">${escapeHtml(path.title)}</h3>
+        <p class="scope-result__desc">${escapeHtml(path.summary)}</p>
+        <dl class="scope-result__meta">
+          <div><dt>Space</dt><dd>${escapeHtml(space)}</dd></div>
+          <div><dt>Cadence</dt><dd>${escapeHtml(frequency)}</dd></div>
+        </dl>
+        <ul class="scope-result__scope">
+          ${path.scope.map(item => `<li>${icon.checkSmall} <span>${escapeHtml(item)}</span></li>`).join('')}
+        </ul>
+        <button type="button" class="btn btn--primary scope-result__apply" id="scopeApplyBtn">
+          <span>Use ${escapeHtml(path.title)} in estimate</span>
+          ${icon.arrowRight}
+        </button>
+      </div>
+    `
+
+    const applyBtn = resultEl.querySelector('#scopeApplyBtn')
+    if (applyBtn && typeof onApplyPath === 'function') {
+      applyBtn.addEventListener('click', () => {
+        onApplyPath({
+          space,
+          service: path.title,
+          frequency,
+        })
+      })
     }
   }
 
-  function resetConversation() {
-    messagesEl.innerHTML = ''
-    goToStep('welcome')
+  function updateButtons() {
+    mountTarget.querySelectorAll('.scope-opt').forEach(btn => {
+      const q = btn.dataset.q
+      const val = btn.dataset.val
+      const active = state[q] === val
+      btn.setAttribute('aria-pressed', String(active))
+      btn.classList.toggle('scope-opt--active', active)
+    })
   }
 
-  function openPanel() {
-    panel.hidden = false
-    launcher.setAttribute('aria-expanded', 'true')
-    closeBtn.focus()
-  }
+  mountTarget.querySelectorAll('.scope-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const q = btn.dataset.q
+      const val = btn.dataset.val
+      state[q] = state[q] === val ? null : val
 
-  function closePanel({ restoreFocus = true } = {}) {
-    if (panel.hidden) return
-    panel.hidden = true
-    launcher.setAttribute('aria-expanded', 'false')
-    if (restoreFocus) {
-      launcher.focus()
-    }
-  }
+      if (q === 'space' && val === 'Workplace' && !state.need) {
+        state.need = 'workplace'
+      } else if (q === 'need' && val === 'workplace' && !state.space) {
+        state.space = 'Workplace'
+      }
 
-  launcher.addEventListener('click', () => {
-    if (panel.hidden) {
-      openPanel()
-    } else {
-      closePanel({ restoreFocus: true })
-    }
+      updateButtons()
+      renderResult()
+    })
   })
 
-  closeBtn.addEventListener('click', () => {
-    closePanel({ restoreFocus: true })
+  toggleBtn.addEventListener('click', () => {
+    const isHidden = panel.hidden
+    panel.hidden = !isHidden
+    toggleBtn.setAttribute('aria-expanded', String(isHidden))
+    toggleBtn.querySelector('span').textContent = isHidden ? 'Hide path guide' : 'Open path guide'
+    toggleBtn.classList.toggle('scope-helper__toggle--open', isHidden)
   })
 
-  resetBtn.addEventListener('click', () => {
-    resetConversation()
-  })
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || panel.hidden) return
-    const openModal = document.querySelector('.modal-backdrop--open')
-    if (openModal) return
-    e.stopPropagation()
-    closePanel({ restoreFocus: true })
-  })
-
-  resetConversation()
+  renderResult()
 }
