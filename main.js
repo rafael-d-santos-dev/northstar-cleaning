@@ -3,13 +3,20 @@ import './assistant.css'
 import { createClient } from '@supabase/supabase-js'
 import { initScopeHelper } from './assistant.js'
 import { brandLogoHtml, brandSymbolSvg } from './logo.js'
-import heroDetailImg from './src/assets/images/hero_cleaning_detail_1797171197988.jpg'
-import homeInteriorImg from './src/assets/images/space_home_interior_1797171200700.jpg'
-import workplaceInteriorImg from './src/assets/images/space_workplace_interior_1797171199477.jpg'
+import heroWebp560 from './src/assets/images/hero_cleaning_detail_560.webp'
+import heroWebp896 from './src/assets/images/hero_cleaning_detail_896.webp'
+import heroJpg896 from './src/assets/images/hero_cleaning_detail_896.jpg'
+import homeWebp480 from './src/assets/images/space_home_interior_480.webp'
+import homeWebp800 from './src/assets/images/space_home_interior_800.webp'
+import homeJpg800 from './src/assets/images/space_home_interior_800.jpg'
+import workplaceWebp480 from './src/assets/images/space_workplace_interior_480.webp'
+import workplaceWebp800 from './src/assets/images/space_workplace_interior_800.webp'
+import workplaceJpg800 from './src/assets/images/space_workplace_interior_800.jpg'
 
 const PHONE_DISPLAY = '+1 (555) 123-4567'
 const EMAIL_DISPLAY = 'hello@northstarcleaning.com'
 const ADDRESS_DISPLAY = '48 Market Street, Boston, MA 02108'
+const SUBMISSION_TIMEOUT_MS = 15000
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -63,7 +70,8 @@ const spaces = [
     subtitle: 'Recurring care, deep clean, move-in or move-out.',
     defaultFrequency: 'Bi-weekly',
     recommendedPath: 'Recurring care',
-    image: homeInteriorImg,
+    webpSrcset: `${homeWebp480} 480w, ${homeWebp800} 800w`,
+    fallbackJpg: homeJpg800,
     alt: 'Sunlit modern home dining and living area with warm oak table and neatly arranged chairs',
     icon: icon.home,
   },
@@ -73,7 +81,8 @@ const spaces = [
     subtitle: 'Office, retail or shared space.',
     defaultFrequency: 'Weekly',
     recommendedPath: 'Workplace rhythm',
-    image: workplaceInteriorImg,
+    webpSrcset: `${workplaceWebp480} 480w, ${workplaceWebp800} 800w`,
+    fallbackJpg: workplaceJpg800,
     alt: 'Quiet modern studio workplace with clean timber desks and natural daylight',
     icon: icon.building,
   },
@@ -222,15 +231,22 @@ document.querySelector('#app').innerHTML = `
 
         <div class="hero__media">
           <div class="media-frame hero__frame">
-            <img
-              src="${heroDetailImg}"
-              width="900"
-              height="1200"
-              alt="Gloved hands resting a folded natural linen cloth on a stone kitchen countertop in morning window light"
-              fetchpriority="high"
-              decoding="async"
-              referrerPolicy="no-referrer"
-            />
+            <picture>
+              <source
+                type="image/webp"
+                srcset="${heroWebp560} 560w, ${heroWebp896} 896w"
+                sizes="(max-width: 1020px) calc(100vw - 2rem), 560px"
+              />
+              <img
+                src="${heroJpg896}"
+                width="896"
+                height="1200"
+                alt="Gloved hands resting a folded natural linen cloth on a stone kitchen countertop in morning window light"
+                fetchpriority="high"
+                decoding="async"
+                referrerPolicy="no-referrer"
+              />
+            </picture>
             <div class="media-frame__fallback" aria-hidden="true">
               ${brandSymbolSvg({ decorative: true })}
               <span>NorthStar Cleaning</span>
@@ -266,15 +282,22 @@ document.querySelector('#app').innerHTML = `
               aria-pressed="false"
             >
               <div class="media-frame space-card__media">
-                <img
-                  src="${s.image}"
-                  width="800"
-                  height="600"
-                  alt="${s.alt}"
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                />
+                <picture>
+                  <source
+                    type="image/webp"
+                    srcset="${s.webpSrcset}"
+                    sizes="(max-width: 720px) calc(100vw - 2rem), 560px"
+                  />
+                  <img
+                    src="${s.fallbackJpg}"
+                    width="800"
+                    height="597"
+                    alt="${s.alt}"
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                  />
+                </picture>
                 <div class="media-frame__fallback" aria-hidden="true">
                   ${s.icon}
                   <span>${s.label}</span>
@@ -296,7 +319,7 @@ document.querySelector('#app').innerHTML = `
           <a href="#estimate" class="btn-text space-status__link" id="spaceContinueLink" hidden>Continue to estimate ${icon.arrowRight}</a>
         </div>
 
-        <!-- Integrated Scope Helper (replaces floating chatbot) -->
+        <!-- Integrated Scope Helper -->
         <div id="scopeHelperMount"></div>
       </div>
     </section>
@@ -346,7 +369,7 @@ document.querySelector('#app').innerHTML = `
       </div>
     </section>
 
-    <!-- 4. How it works (Deep Field orientation band) -->
+    <!-- 4. How it works (Deep Field band) -->
     <section class="section process-section" id="how-it-works" aria-labelledby="process-title">
       <div class="container">
         <div class="section__header section__header--split">
@@ -386,7 +409,7 @@ document.querySelector('#app').innerHTML = `
       </div>
     </section>
 
-    <!-- 5. Evidence of care (replaces fabricated testimonials/stats) -->
+    <!-- 5. Operational standards -->
     <section class="section approach-section" id="approach" aria-labelledby="approach-title">
       <div class="container">
         <div class="section__header section__header--split">
@@ -441,11 +464,11 @@ document.querySelector('#app').innerHTML = `
 
           <div class="contact-details">
             <div class="contact-details__row">
-              <span class="contact-details__label">Email</span>
+              <span class="contact-details__label">Email (illustrative)</span>
               <span class="contact-details__val">${EMAIL_DISPLAY}</span>
             </div>
             <div class="contact-details__row">
-              <span class="contact-details__label">Phone</span>
+              <span class="contact-details__label">Phone (illustrative)</span>
               <span class="contact-details__val">${PHONE_DISPLAY}</span>
             </div>
             <div class="contact-details__row">
@@ -465,14 +488,14 @@ document.querySelector('#app').innerHTML = `
           <p class="demo-note">
             ${icon.info}
             <span>${isLiveSupabase
-              ? 'Demo inquiry mode: submissions are stored in Supabase for portfolio review. No automated emails or real bookings are triggered.'
-              : 'Portfolio demo mode: contact details are illustrative and submissions are stored locally in memory without sending emails.'}</span>
+              ? 'Demo inquiry mode: submissions are stored in Supabase for portfolio review. No email is sent, no booking is created, and no payment is processed.'
+              : 'Portfolio demo mode: NorthStar Cleaning is a fictional concept. Contact details are illustrative, submissions stay in temporary session memory, and no real email or booking is sent.'}</span>
           </p>
         </div>
 
         <form class="estimate-form" id="contactForm" novalidate aria-describedby="form-instructions">
           <p id="form-instructions" class="form-instructions">
-            Fields marked with <span class="req-mark">*</span> are required.
+            Fields marked with <span class="req-mark">*</span> are required. Choose Email or Phone below—only your preferred contact channel is required.
           </p>
           <div id="formFeedback" class="form-feedback" role="alert" aria-live="polite" tabindex="-1"></div>
 
@@ -533,11 +556,12 @@ document.querySelector('#app').innerHTML = `
                 class="form-control"
                 placeholder="Jane Doe"
                 required
+                aria-required="true"
                 autocomplete="name"
                 maxlength="100"
                 aria-describedby="err-name"
               />
-              <span class="form-group__error" id="err-name">${icon.alertCircle} Please enter your name.</span>
+              <span class="form-group__error" id="err-name">${icon.alertCircle} <span>Please enter your name.</span></span>
             </div>
 
             <div class="form-group" id="fg-pref">
@@ -550,8 +574,11 @@ document.querySelector('#app').innerHTML = `
           </div>
 
           <div class="form-row">
-            <div class="form-group" id="fg-email">
-              <label for="cf-email">Email <span class="req-mark">*</span></label>
+            <div class="form-group form-group--preferred" id="fg-email">
+              <label for="cf-email">
+                Email <span id="emailReqMark" class="req-mark">*</span>
+                <span class="field-status-tag" id="emailChannelTag">Required</span>
+              </label>
               <input
                 type="email"
                 id="cf-email"
@@ -559,26 +586,31 @@ document.querySelector('#app').innerHTML = `
                 class="form-control"
                 placeholder="jane@example.com"
                 required
+                aria-required="true"
                 autocomplete="email"
                 maxlength="120"
                 aria-describedby="err-email"
               />
-              <span class="form-group__error" id="err-email">${icon.alertCircle} Please enter a valid email address.</span>
+              <span class="form-group__error" id="err-email">${icon.alertCircle} <span>Please enter your email address.</span></span>
             </div>
 
             <div class="form-group" id="fg-phone">
-              <label for="cf-phone">Phone <span id="phoneReqMark" class="req-mark" hidden>*</span></label>
+              <label for="cf-phone">
+                Phone <span id="phoneReqMark" class="req-mark" hidden>*</span>
+                <span class="field-status-tag" id="phoneChannelTag">Optional</span>
+              </label>
               <input
                 type="tel"
                 id="cf-phone"
                 name="phone"
                 class="form-control"
                 placeholder="+1 (555) 000-0000"
+                aria-required="false"
                 autocomplete="tel"
                 maxlength="30"
                 aria-describedby="err-phone"
               />
-              <span class="form-group__error" id="err-phone">${icon.alertCircle} Please enter a valid phone number.</span>
+              <span class="form-group__error" id="err-phone">${icon.alertCircle} <span>Please enter a valid phone number.</span></span>
             </div>
           </div>
 
@@ -590,10 +622,11 @@ document.querySelector('#app').innerHTML = `
               class="form-control"
               placeholder="Share delicate surfaces, pets, preferred days, or specific areas you want prioritized…"
               required
+              aria-required="true"
               maxlength="1500"
               aria-describedby="err-message"
             ></textarea>
-            <span class="form-group__error" id="err-message">${icon.alertCircle} Please add a brief note about your space.</span>
+            <span class="form-group__error" id="err-message">${icon.alertCircle} <span>Please add a brief note about your space.</span></span>
           </div>
 
           <!-- Anti-spam honeypot -->
@@ -603,7 +636,7 @@ document.querySelector('#app').innerHTML = `
           </div>
 
           <p class="form-privacy-notice">
-            Submitted details (name, email, optional phone, space selection, and notes) are stored solely to record this demonstration inquiry. Review our <button type="button" class="link-button" id="formPrivacyLink">Privacy Policy</button>.
+            Submitted details (name, your required email or phone contact, any optional secondary contact, space selection, and notes) are stored solely to record this demonstration inquiry. No real emails or bookings are triggered. Review our <button type="button" class="link-button" id="formPrivacyLink">Privacy Policy</button>.
           </p>
 
           <button type="submit" class="btn btn--primary btn--block" id="submitBtn">Submit estimate request</button>
@@ -655,8 +688,8 @@ document.querySelector('#app').innerHTML = `
       </div>
 
       <div class="footer__bottom">
-        <span>© ${new Date().getFullYear()} NorthStar Cleaning — Portfolio concept by Rafael Douglas.</span>
-        <span class="footer__demo-text">Portfolio Demo · Illustrative Content</span>
+        <span>© ${new Date().getFullYear()} NorthStar Cleaning — Fictional portfolio concept by Rafael Douglas.</span>
+        <span class="footer__demo-text">Portfolio Demo · No Real Bookings or Emails</span>
       </div>
     </div>
   </footer>
@@ -673,7 +706,7 @@ document.querySelector('#app').innerHTML = `
     <div class="toast__icon">${icon.checkCircle}</div>
     <div class="toast__body">
       <div class="toast__title">Request received and stored.</div>
-      <div class="toast__msg" id="toastMsg">Your estimate request has been recorded${isLiveSupabase ? ' in the demo database' : ' locally for this session'}. No real email or booking is sent.</div>
+      <div class="toast__msg" id="toastMsg">Stored ${isLiveSupabase ? 'in the demo database' : 'locally for this session'}. No email was sent and no booking was created.</div>
     </div>
     <button type="button" class="toast__close" id="toastClose" aria-label="Dismiss notification">${icon.x}</button>
   </div>
@@ -696,8 +729,8 @@ document.querySelector('#app').innerHTML = `
         <ul>
           <li><strong>No unverified proof:</strong> Removed placeholder review quotes, numeric stats, and unsubstantiated trust badges in favor of transparent operational standards.</li>
           <li><strong>Estimate factors over fake tiers:</strong> Replaced fixed dollar cards with space-based context and clear factors that shape a real quote.</li>
-          <li><strong>Single conversion path:</strong> Integrated the guided path selector inline inside the space-choice section and replaced competing floating widgets with one clear estimate flow.</li>
-          <li><strong>Editorial visual system:</strong> Warm linen ground (<code>#F4F1EA</code>), deep field teal (<code>#123E3B</code>), ink charcoal (<code>#172326</code>), and restrained gold accents (<code>#D5A84B</code>) reserved for the compass mark and numbered orientation cues.</li>
+          <li><strong>Single conversion path:</strong> Integrated the guided Scope Helper inline inside the space-choice section using WAI-ARIA radiogroup semantics.</li>
+          <li><strong>Honest form states:</strong> Dynamic Email/Phone contact rules, a 15-second <code>AbortController</code> timeout, and clear separation between receiving/storing an inquiry and sending email.</li>
         </ul>
 
         <h3>Technologies Preserved</h3>
@@ -730,15 +763,15 @@ document.querySelector('#app').innerHTML = `
 
         <h3>Data We Collect</h3>
         <ul>
-          <li><strong>Name &amp; Email</strong> — to identify and reply to a real inquiry if deployed.</li>
-          <li><strong>Phone</strong> (optional) — if phone is chosen as preferred contact.</li>
+          <li><strong>Name</strong> — to address your inquiry.</li>
+          <li><strong>Email or Phone</strong> — depending on your selected preferred contact channel (the secondary channel is optional).</li>
           <li><strong>Space, Care Path, Cadence &amp; Size</strong> — to frame the estimate scope.</li>
           <li><strong>Notes</strong> — any priorities or access details entered in the message box.</li>
         </ul>
         <p>This site does not use advertising cookies, analytics trackers, or third-party ad scripts.</p>
 
         <h3>Storage</h3>
-        <p>When Supabase environment variables are configured, submissions are transmitted over HTTPS and stored in the <code>contact_submissions</code> table with row-level insert-only access for public visitors. When unconfigured, submissions stay only in temporary in-memory session storage.</p>
+        <p>When Supabase environment variables are configured, submissions are transmitted over HTTPS and stored in the <code>contact_submissions</code> table with row-level insert-only access for public visitors. When unconfigured, submissions stay only in temporary in-memory session storage. No email notifications are sent.</p>
       </div>
       <div class="modal__footer">
         <button type="button" class="btn btn--primary" id="privacyCloseBtn">Close</button>
@@ -925,7 +958,13 @@ const serviceSelect = document.getElementById('cf-service')
 const spaceSelect = document.getElementById('cf-space')
 const frequencySelect = document.getElementById('cf-frequency')
 const prefSelect = document.getElementById('cf-pref')
+
+const emailReqMark = document.getElementById('emailReqMark')
 const phoneReqMark = document.getElementById('phoneReqMark')
+const emailChannelTag = document.getElementById('emailChannelTag')
+const phoneChannelTag = document.getElementById('phoneChannelTag')
+const emailGroup = document.getElementById('fg-email')
+const phoneGroup = document.getElementById('fg-phone')
 
 const summarySpace = document.getElementById('summarySpace')
 const summaryService = document.getElementById('summaryService')
@@ -1047,11 +1086,6 @@ document.querySelectorAll('.path-choose-btn').forEach(btn => {
   sel.addEventListener('change', updateSummary)
 })
 
-prefSelect.addEventListener('change', () => {
-  const needsPhone = prefSelect.value === 'Phone'
-  phoneReqMark.hidden = !needsPhone
-})
-
 initScopeHelper({
   mountTarget: document.getElementById('scopeHelperMount'),
   paths: servicePaths,
@@ -1069,7 +1103,7 @@ initScopeHelper({
 
 updateSummary()
 
-/* ----- Contact form validation + Supabase / Demo submission ----- */
+/* ----- Contact form validation + dynamic channel + AbortController timeout ----- */
 const feedback = document.getElementById('formFeedback')
 const submitBtn = document.getElementById('submitBtn')
 const toast = document.getElementById('successToast')
@@ -1080,22 +1114,58 @@ const phoneField = form.phone
 const emailField = form.email
 const messageField = form.message
 
+let isSubmitting = false
+
+function clearFieldError(groupId, field) {
+  const group = document.getElementById(groupId)
+  if (group) group.classList.remove('form-group--error')
+  if (field) field.classList.remove('form-control--error')
+}
+
 function clearFieldErrors() {
   form.querySelectorAll('.form-group--error').forEach(el => el.classList.remove('form-group--error'))
   form.querySelectorAll('.form-control--error').forEach(el => el.classList.remove('form-control--error'))
 }
 
-function setFieldError(groupId, field) {
+function setFieldError(groupId, field, errId, errText) {
   const group = document.getElementById(groupId)
   if (group) group.classList.add('form-group--error')
   if (field) field.classList.add('form-control--error')
+  if (errId && errText) {
+    const errSpan = document.querySelector(`#${errId} span`)
+    if (errSpan) errSpan.textContent = errText
+  }
 }
+
+function syncContactPreferenceUI() {
+  const preferPhone = prefSelect.value === 'Phone'
+
+  emailReqMark.hidden = preferPhone
+  emailField.required = !preferPhone
+  emailField.setAttribute('aria-required', String(!preferPhone))
+  emailChannelTag.textContent = preferPhone ? 'Optional' : 'Required'
+  emailGroup.classList.toggle('form-group--preferred', !preferPhone)
+
+  phoneReqMark.hidden = !preferPhone
+  phoneField.required = preferPhone
+  phoneField.setAttribute('aria-required', String(preferPhone))
+  phoneChannelTag.textContent = preferPhone ? 'Required' : 'Optional'
+  phoneGroup.classList.toggle('form-group--preferred', preferPhone)
+
+  if (preferPhone && !emailField.value.trim()) {
+    clearFieldError('fg-email', emailField)
+  }
+  if (!preferPhone && !phoneField.value.trim()) {
+    clearFieldError('fg-phone', phoneField)
+  }
+}
+
+prefSelect.addEventListener('change', syncContactPreferenceUI)
+syncContactPreferenceUI()
 
 function clearFieldErrorOnInput(field, groupId) {
   field.addEventListener('input', () => {
-    const group = document.getElementById(groupId)
-    if (group) group.classList.remove('form-group--error')
-    field.classList.remove('form-control--error')
+    clearFieldError(groupId, field)
     if (feedback.classList.contains('form-feedback--error')) {
       feedback.className = 'form-feedback'
       feedback.textContent = ''
@@ -1128,14 +1198,56 @@ function showToastWithTimer(name) {
   toastTimer = setTimeout(hideToast, 6500)
 }
 
+async function insertWithTimeout(payload, timeoutMs = SUBMISSION_TIMEOUT_MS) {
+  const controller = new AbortController()
+  let timeoutId = null
+
+  const abortPromise = new Promise((_, reject) => {
+    const onAbort = () => {
+      const timeoutError = new Error('The submission timed out before storage could be confirmed.')
+      timeoutError.name = 'AbortError'
+      reject(timeoutError)
+    }
+
+    if (controller.signal.aborted) {
+      onAbort()
+      return
+    }
+
+    controller.signal.addEventListener('abort', onAbort, { once: true })
+    timeoutId = setTimeout(() => {
+      controller.abort()
+    }, timeoutMs)
+  })
+
+  let query = supabase.from('contact_submissions').insert(payload)
+  if (query && typeof query.abortSignal === 'function') {
+    query = query.abortSignal(controller.signal)
+  }
+
+  try {
+    const result = await Promise.race([Promise.resolve(query), abortPromise])
+    if (!result || result.error) {
+      throw new Error(result?.error?.message || 'Storage confirmation failed.')
+    }
+    return result
+  } finally {
+    if (timeoutId !== null) clearTimeout(timeoutId)
+  }
+}
+
 form.addEventListener('submit', async (e) => {
   e.preventDefault()
+  if (isSubmitting) return
+
   clearFieldErrors()
   feedback.className = 'form-feedback'
   feedback.textContent = ''
 
   if (form.website_hp && form.website_hp.value) {
     form.reset()
+    prefSelect.value = 'Email'
+    syncContactPreferenceUI()
     updateSummary()
     showToastWithTimer('')
     return
@@ -1152,43 +1264,48 @@ form.addEventListener('submit', async (e) => {
   const selectedFrequency = frequencySelect.value
 
   let hasError = false
-  if (!rawName) { setFieldError('fg-name', nameField); hasError = true }
-  if (!rawEmail) { setFieldError('fg-email', emailField); hasError = true }
-  if (!rawMessage) { setFieldError('fg-message', messageField); hasError = true }
-  if (pref === 'Phone' && !rawPhone) { setFieldError('fg-phone', phoneField); hasError = true }
+
+  if (!rawName) {
+    setFieldError('fg-name', nameField, 'err-name', 'Please enter your name.')
+    hasError = true
+  }
+
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  if (pref === 'Email' && !rawEmail) {
+    setFieldError('fg-email', emailField, 'err-email', 'Please enter your email address.')
+    hasError = true
+  } else if (rawEmail && !emailPattern.test(rawEmail)) {
+    setFieldError('fg-email', emailField, 'err-email', 'Please enter a valid email address.')
+    hasError = true
+  }
+
+  const digitsOnly = rawPhone.replace(/\D/g, '')
+  const phonePatternOk = /^[0-9+()\s.-]+$/.test(rawPhone) && digitsOnly.length >= 7 && digitsOnly.length <= 15
+  if (pref === 'Phone' && !rawPhone) {
+    setFieldError('fg-phone', phoneField, 'err-phone', 'Please enter your phone number.')
+    hasError = true
+  } else if (rawPhone && !phonePatternOk) {
+    setFieldError('fg-phone', phoneField, 'err-phone', 'Please enter a valid phone number.')
+    hasError = true
+  }
+
+  if (!rawMessage) {
+    setFieldError('fg-message', messageField, 'err-message', 'Please add a brief note about your space.')
+    hasError = true
+  }
 
   if (hasError) {
     feedback.classList.add('form-feedback--error')
-    feedback.textContent = 'Please complete the highlighted required fields.'
+    feedback.textContent = 'Please check the highlighted fields below.'
     const firstError = form.querySelector('.form-group--error .form-control')
     if (firstError) firstError.focus()
     return
   }
 
-  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)
-  if (!emailOk) {
-    setFieldError('fg-email', emailField)
-    feedback.classList.add('form-feedback--error')
-    feedback.textContent = 'Please enter a valid email address.'
-    emailField.focus()
-    return
-  }
-
-  if (rawPhone) {
-    const digitsOnly = rawPhone.replace(/\D/g, '')
-    const phoneValid = /^[0-9+()\s.-]+$/.test(rawPhone) && digitsOnly.length >= 7 && digitsOnly.length <= 15
-    if (!phoneValid) {
-      setFieldError('fg-phone', phoneField)
-      feedback.classList.add('form-feedback--error')
-      feedback.textContent = 'Please enter a valid phone number.'
-      phoneField.focus()
-      return
-    }
-  }
-
-  if (submitBtn.disabled) return
+  isSubmitting = true
   submitBtn.disabled = true
   submitBtn.textContent = 'Recording request…'
+  form.setAttribute('aria-busy', 'true')
 
   const contextParts = []
   if (selectedSpace) contextParts.push(`Space: ${selectedSpace}`)
@@ -1198,34 +1315,38 @@ form.addEventListener('submit', async (e) => {
 
   const payload = {
     name: rawName,
-    email: rawEmail,
+    email: rawEmail || '',
     phone: rawPhone || null,
     service: [selectedService, selectedSpace, selectedFrequency].filter(Boolean).join(' · ') || null,
     message: `${contextParts.join(' | ')}\n\n${rawMessage}`,
   }
 
   try {
-    const { error } = await supabase.from('contact_submissions').insert(payload)
-    if (error) throw new Error(error.message || 'Storage error')
+    await insertWithTimeout(payload, SUBMISSION_TIMEOUT_MS)
 
     form.reset()
-    phoneReqMark.hidden = true
+    prefSelect.value = 'Email'
+    syncContactPreferenceUI()
     updateSummary()
-    submitBtn.disabled = false
-    submitBtn.textContent = 'Submit estimate request'
 
     feedback.classList.add('form-feedback--success')
     feedback.textContent = isLiveSupabase
-      ? 'Request received and stored. This is an illustrative portfolio flow—no automated email was sent.'
-      : 'Request received and stored locally for this session. Configure Supabase to persist across reloads.'
+      ? 'Request received and stored in demo storage. No email was sent and no booking was created.'
+      : 'Request received and stored locally in memory for this session. No email was sent and no booking was created.'
 
     showToastWithTimer(rawName.split(' ')[0])
   } catch (err) {
+    const isTimeout = err?.name === 'AbortError' || err?.name === 'TimeoutError'
+    feedback.classList.add('form-feedback--error')
+    feedback.textContent = isTimeout
+      ? 'The request timed out after 15 seconds before storage could be confirmed. Your details remain in the form—please try again.'
+      : 'Unable to confirm storage of your request right now. Your details remain in the form—please try again.'
+    feedback.focus()
+  } finally {
+    isSubmitting = false
     submitBtn.disabled = false
     submitBtn.textContent = 'Submit estimate request'
-    feedback.classList.add('form-feedback--error')
-    feedback.textContent = 'Unable to record your request right now. Please try again.'
-    feedback.focus()
+    form.removeAttribute('aria-busy')
   }
 })
 

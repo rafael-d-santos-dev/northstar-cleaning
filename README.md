@@ -1,220 +1,117 @@
 # NorthStar Cleaning
 
-A modern, responsive cleaning service website concept designed to demonstrate a professional digital experience for residential and commercial cleaning businesses.
-
-**Live Demo:** https://northstar-cleaning.ai.studio
+A calm, orientation-driven cleaning service showcase built around the **“Finding North”** design direction: helping visitors recognize their space, choose an appropriate care path, understand how estimates are shaped, and submit an inquiry with minimal friction.
 
 **Repository:** https://github.com/rafael-d-santos-dev/northstar-cleaning
 
-> **Portfolio Concept:** NorthStar Cleaning is a fictional business created for portfolio demonstration purposes. Business information, contact details, pricing, statistics, service claims, and customer testimonials are illustrative and do not represent a real company or verified customer experiences.
+> **Portfolio Concept:** NorthStar Cleaning is a fictional business created for portfolio demonstration purposes. Contact details, service descriptions, operational standards, and legal modals are illustrative. Submitting the form does not send real emails, create bookings, or process payments.
 
 ---
 
-## Overview
+## Concept & Architecture (“Finding North”)
 
-NorthStar Cleaning is a business website concept focused on presenting cleaning services, pricing options, and customer inquiry experiences through a polished and responsive interface.
+Rather than generic promise cards, unverified star ratings, or fixed pricing tiers, the landing page is structured as a short four-step decision route:
 
-The project combines a clean visual identity, clear content hierarchy, conversion-focused sections, and interactive frontend features.
-
-Its goal is to demonstrate how a traditional service business can be presented through a modern digital experience.
-
-## Features
-
-### 1. Responsive Business Website
-
-- Responsive desktop and mobile layouts.
-- Mobile navigation with accessible controls.
-- Hero section with primary calls to action.
-- Service highlights and trust indicators.
-- Structured service and pricing sections.
-- Contact information and inquiry interface.
-
-### 2. Cleaning Services
-
-Three illustrative service categories:
-
-- Residential Cleaning
-- Commercial Cleaning
-- Deep Cleaning
-
-Each service includes a description and a list of example features.
-
-### 3. Pricing Plans
-
-Three illustrative service plans:
-
-- Essential
-- Professional
-- Premium
-
-Features:
-- Pricing comparison cards.
-- Highlighted recommended plan.
-- Plan selection connected to the inquiry form.
-
-All prices and plan details are fictional demonstration content.
-
-### 4. Interactive Quote Request Form
-
-- Name, email, phone, service, and message fields.
-- Required-field validation.
-- Email and phone format validation.
-- Accessible error feedback.
-- Anti-spam honeypot field.
-- Submission feedback and confirmation state.
-
-The project includes optional Supabase client configuration through environment variables. When Supabase is not configured, a local in-memory fallback is used for demonstration purposes. This fallback does not provide persistent storage.
-
-### 5. NorthStar Service Advisor — Assistant Concept
-
-An interactive conversational guide designed to help visitors explore cleaning services and pricing options.
-
-Features:
-- Interactive conversation interface.
-- Service and plan recommendations.
-- Dynamic recommendation cards based on existing project data.
-- Service selection connected to the quote request form.
-- Reset and close controls.
-- Accessible dialog semantics and live message announcements.
-
-> **Important:** The Service Advisor is a predefined interactive concept, not a live AI integration. It does not use an LLM, external AI API, or remote knowledge base.
-
-### 6. Additional Interactions
-
-- WhatsApp contact interface with explicit demo feedback.
-- Pricing selection and form handoff.
-- Interactive feedback notifications.
-- Scroll-based reveal effects.
-- Responsive navigation behavior.
-
-Contact information and communication endpoints are illustrative placeholders. No real WhatsApp conversation or business communication is configured.
+1. **Editorial Hero (`#home`)** — Detail photography in morning light, single primary CTA (`Request an estimate`), secondary anchor (`See how it works`), and a 3-stop decision route (`Space` → `Care path` → `Tailored estimate`).
+2. **Space Choice (`#space-choice`)** — Interactive selection between **Home** and **Workplace** that highlights matching care paths and pre-populates the estimate summary.
+   - **Integrated Scope Helper (`assistant.js`)** — An optional, collapsible path finder embedded directly inside Step 01 using WAI-ARIA `role="radiogroup"` / `role="radio"` semantics, roving `tabindex`, arrow-key navigation, and an `aria-live="polite"` recommendation summary.
+3. **Numbered Care Paths (`#services`)** — Three horizontal service paths instead of identical cards:
+   - `01` **Recurring care** (ongoing home upkeep)
+   - `02` **Deep reset** (move-in, move-out, or intensive recovery)
+   - `03` **Workplace rhythm** (scheduled office, retail, or shared-space cleaning)
+4. **How It Works & Estimate Factors (`#how-it-works`)** — Four clear process steps (`Tell us about the space` → `We clarify the scope` → `You receive an estimate` → `We agree on the schedule`) paired with transparent **Estimate Factors** (space type, scope depth, visit cadence, and special care).
+5. **Operational Standards (`#approach`)** — “What we pay attention to” highlights four concrete care practices (written scope, predictable access, client-requested products, and surface protection) without invented testimonials or numeric claims.
+6. **Estimate Request Form (`#estimate`)** — Synchronized summary panel alongside a validated form featuring:
+   - Service/care path, space type, desired cadence, and approximate size.
+   - Dynamic **Preferred contact** (`Email` or `Phone`): only the selected channel is marked `*` / `required` and strictly enforced, while the secondary channel stays optional (and validated if filled).
+   - Controlled **15-second `AbortController` timeout** (`insertWithTimeout`), `aria-busy` loading state, and double-submission lock.
+   - Form values are preserved on timeout or error; reset occurs only after confirmed storage.
+   - Honest status messaging distinguishing between **request received/stored** and **email sent** (no real email is sent).
+7. **Quiet Footer & Secondary Modals** — Company links, illustrative contact details (including explicit `WhatsApp: Not configured`), and keyboard-accessible **Case Study**, **Privacy Policy**, and **Terms of Service** modals.
 
 ---
 
 ## Technology Stack
 
-- **Vite** — Development server and production bundler.
-- **JavaScript (ES Modules)** — Application logic and interactions.
-- **HTML5** — Semantic page structure.
-- **CSS3** — Responsive layouts, visual styling, and animations.
-- **Supabase JavaScript Client** — Optional database client integration.
+- **Vite 5** — Development server and production bundler (`allowedHosts: true` configured for preview environments).
+- **Vanilla JavaScript (ES Modules)** — Modular DOM rendering, state synchronization, validation, and accessibility management.
+- **Custom CSS** — Warm linen (`#F4F1EA`), ink (`#172326`), deep field teal (`#123E3B`), soft mint (`#DCEBE3`), and restrained brass/gold (`#D5A84B`) tokens with `Fraunces` + `DM Sans` typography.
+- **@supabase/supabase-js (Optional)** — Persists inquiries to `contact_submissions` when environment variables are provided, with an automatic in-memory session fallback otherwise.
 
-The application uses a lightweight frontend architecture without a React framework.
+---
 
 ## Project Structure
 
 ```text
 northstar-cleaning/
-├── index.html
-├── main.js
-├── assistant.js
-├── style.css
-├── assistant.css
-├── package.json
-├── package-lock.json
-└── public/
-    └── images/
+├── index.html                 # Entry HTML, fonts, Open Graph metadata (/og-northstar.jpg)
+├── main.js                    # Page composition, orientation state, form validation & Supabase/timeout logic
+├── assistant.js               # Inline Scope Helper (WAI-ARIA radiogroup)
+├── logo.js                    # Inline SVG Polaris roof-and-star brand mark
+├── style.css                  # Design tokens, responsive layout, modals, mobile sticky CTA
+├── assistant.css              # Scope Helper component styles
+├── vite.config.js             # Vite server/preview configuration (0.0.0.0:3000)
+├── package.json               # Scripts & dependencies
+├── .env.example               # VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY template
+├── public/
+│   ├── favicon.svg
+│   └── og-northstar.jpg       # Optimized 1200x630 social preview image
+├── src/
+│   └── assets/
+│       └── images/            # Responsive WebP (480w/560w/800w/896w) + JPEG fallbacks
+└── supabase/
+    └── migrations/
+        └── 20261017142807_create_contact_submissions.sql
 ```
 
-The project may contain additional assets and configuration files depending on the current repository version.
+---
 
 ## Getting Started
 
 ### Requirements
 
-- Node.js
+- Node.js 20+ (tested on Node.js 22)
 - npm
 
-### Installation
+### Installation & Commands
 
 ```bash
 npm install
+npm run dev      # Starts Vite dev server on http://0.0.0.0:3000
+npm run lint     # Syntax check via node --check main.js
+npm run build    # Builds production bundle to dist/
+npm run preview  # Previews dist/ on http://0.0.0.0:3000
 ```
 
-### Development
-
-```bash
-npm run dev
-```
-
-### Production Build
-
-```bash
-npm run build
-```
-
-### Preview Production Build
-
-```bash
-npm run preview
-```
+---
 
 ## Optional Supabase Configuration
 
-The application supports optional Supabase client initialization through environment variables:
+To test persistence against a Supabase project, define these variables in `.env` (never commit `.env` or expose a `service_role` key in client code):
 
 ```env
 VITE_SUPABASE_URL=your_supabase_project_url
 VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 ```
 
-Without these variables, the application uses an in-memory demonstration fallback.
+When these variables are absent, `main.js` uses a local in-memory array (`console.info`) for the active browser session only.
 
-A production implementation would require a properly configured database, table schema, Row Level Security policies, and appropriate validation and security controls.
+---
 
-Never expose a Supabase service-role key in frontend environment variables.
+## Portfolio Limitations & Before Real-World Use
 
-## Accessibility & Responsive Design
+This repository is an illustrative portfolio demonstration, **not** ready for live commercial operations as-is:
 
-The project includes accessibility considerations such as:
+- **Fictional business & illustrative data:** Name, Boston address, phone, email, hours, and service descriptions are placeholders.
+- **No real email or messaging:** Submitting the form records the inquiry in Supabase or session memory only; no confirmation email is sent and WhatsApp is not configured.
+- **No real bookings or payments:** Choosing a cadence or path does not reserve a calendar slot or process payment.
+- **Illustrative legal texts:** Privacy Policy and Terms of Service modals are demonstration copy and require legal review before real-world deployment.
+- **Storage schema note:** The sample SQL migration defines `email text NOT NULL`; when a visitor chooses **Phone** without entering an email, the client submits an empty string `""` for `email` to stay compatible with that constraint.
 
-- Semantic HTML structure.
-- Skip navigation link.
-- Accessible mobile navigation controls.
-- Form labels and validation feedback.
-- Keyboard interaction support.
-- ARIA attributes for interactive components.
-- Dialog semantics for the Service Advisor.
-- Live announcements for dynamic feedback.
-- Responsive layouts for mobile and desktop.
-
-These implementations do not replace a complete accessibility audit with assistive technologies.
-
-## Before Real-World Use
-
-Before adapting this concept for an actual cleaning business, the following would be necessary:
-
-- Replace fictional business information and contact details.
-- Replace illustrative prices and service descriptions.
-- Obtain permission for production imagery.
-- Replace sample testimonials with genuine customer feedback and consent.
-- Configure and secure the production database.
-- Implement appropriate data protection and privacy practices.
-- Connect real communication and booking channels.
-- Review all business claims and service guarantees.
-- Perform production security, accessibility, and performance testing.
-
-## Project Purpose
-
-NorthStar Cleaning is an independent portfolio project created to demonstrate:
-
-- Business website development.
-- Responsive frontend engineering.
-- Interactive form experiences.
-- Conversion-focused UI design.
-- JavaScript application architecture.
-- Optional database integration.
-- Conversational interface concepts.
-- Accessibility considerations.
-
-This is a fictional portfolio concept, not commissioned client work.
+---
 
 ## Author
 
-**Rafael Douglas**
-
-GitHub: https://github.com/rafael-d-santos-dev
-
-## License
+**Rafael Douglas** — https://github.com/rafael-d-santos-dev
 
 This repository is a portfolio demonstration. No open-source license has been granted.
