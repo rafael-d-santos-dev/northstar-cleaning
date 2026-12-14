@@ -472,11 +472,11 @@ document.querySelector('#app').innerHTML = `
               <span class="contact-details__val">${PHONE_DISPLAY}</span>
             </div>
             <div class="contact-details__row">
-              <span class="contact-details__label">Hours</span>
+              <span class="contact-details__label">Hours (illustrative)</span>
               <span class="contact-details__val">Mon–Sat, 7am–7pm</span>
             </div>
             <div class="contact-details__row">
-              <span class="contact-details__label">Location</span>
+              <span class="contact-details__label">Location (illustrative)</span>
               <span class="contact-details__val">${ADDRESS_DISPLAY}</span>
             </div>
             <div class="contact-details__row">
@@ -497,7 +497,7 @@ document.querySelector('#app').innerHTML = `
           <p id="form-instructions" class="form-instructions">
             Fields marked with <span class="req-mark">*</span> are required. Choose Email or Phone below—only your preferred contact channel is required.
           </p>
-          <div id="formFeedback" class="form-feedback" role="alert" aria-live="polite" tabindex="-1"></div>
+          <div id="formFeedback" class="form-feedback" role="status" aria-live="polite" tabindex="-1"></div>
 
           <!-- Starts with service/path choice -->
           <div class="form-group" id="fg-service">
@@ -672,7 +672,7 @@ document.querySelector('#app').innerHTML = `
           <ul>
             <li><a href="#estimate">${EMAIL_DISPLAY}</a></li>
             <li><a href="#estimate">${PHONE_DISPLAY}</a></li>
-            <li><span>${ADDRESS_DISPLAY}</span></li>
+            <li><span>${ADDRESS_DISPLAY} (illustrative)</span></li>
             <li><span>WhatsApp: Not configured</span></li>
           </ul>
         </div>
@@ -823,10 +823,15 @@ window.addEventListener('scroll', () => {
   navbar.classList.toggle('navbar--scrolled', window.scrollY > 16)
 }, { passive: true })
 
+let assistantCtrl = null
+let scopeHelperCtrl = null
+let syncMobileSticky = () => {}
+
 function closeMobileNav({ restoreFocus = false } = {}) {
   navToggle.classList.remove('nav-toggle--open')
   navLinks.classList.remove('nav-links--open')
   navToggle.setAttribute('aria-expanded', 'false')
+  syncMobileSticky()
   if (restoreFocus) navToggle.focus()
 }
 
@@ -834,10 +839,24 @@ navToggle.addEventListener('click', () => {
   const isOpen = navLinks.classList.toggle('nav-links--open')
   navToggle.classList.toggle('nav-toggle--open', isOpen)
   navToggle.setAttribute('aria-expanded', String(isOpen))
+  if (isOpen && assistantCtrl?.isOpen()) {
+    assistantCtrl.close({ restoreFocus: false })
+  }
+  syncMobileSticky()
 })
 
 navLinks.querySelectorAll('a').forEach(link => {
   link.addEventListener('click', () => closeMobileNav())
+})
+
+document.addEventListener('click', (e) => {
+  if (
+    navLinks.classList.contains('nav-links--open') &&
+    !navLinks.contains(e.target) &&
+    !navToggle.contains(e.target)
+  ) {
+    closeMobileNav()
+  }
 })
 
 document.addEventListener('keydown', (e) => {
@@ -880,15 +899,19 @@ function setupModal(modalEl, closeBtn, closeBtn2, openTriggers) {
   let lastFocus = null
   function open(e) {
     if (e) e.preventDefault()
+    if (navLinks.classList.contains('nav-links--open')) closeMobileNav()
+    if (assistantCtrl?.isOpen()) assistantCtrl.close({ restoreFocus: false })
     lastFocus = document.activeElement
     modalEl.classList.add('modal-backdrop--open')
     modalEl.setAttribute('aria-hidden', 'false')
+    syncMobileSticky()
     const first = modalEl.querySelector('button, [href], input, select, textarea')
     if (first) first.focus()
   }
   function close() {
     modalEl.classList.remove('modal-backdrop--open')
     modalEl.setAttribute('aria-hidden', 'true')
+    syncMobileSticky()
     if (lastFocus) lastFocus.focus()
   }
   openTriggers.forEach(trigger => {
@@ -987,6 +1010,22 @@ function updateSummary() {
     if (stateLabel) stateLabel.textContent = isSelected ? 'Selected' : 'Select'
   })
 
+  const statusTextEl = spaceStatus?.querySelector('.space-status__text')
+  if (statusTextEl) {
+    const selectedSpaceObj = spaces.find(s => s.id === spaceSelect.value)
+    if (selectedSpaceObj) {
+      const activePath = serviceSelect.value || selectedSpaceObj.recommendedPath
+      statusTextEl.textContent = `Selected: ${selectedSpaceObj.label}. Care path (${activePath}) and estimate summary updated below.`
+      if (spaceContinueLink) spaceContinueLink.hidden = false
+    } else if (spaceSelect.value === 'Not sure') {
+      statusTextEl.textContent = 'Space marked "Not sure yet" — describe your layout in the estimate request below.'
+      if (spaceContinueLink) spaceContinueLink.hidden = false
+    } else {
+      statusTextEl.textContent = 'No space selected yet — choose Home or Workplace, or jump directly to a path below.'
+      if (spaceContinueLink) spaceContinueLink.hidden = true
+    }
+  }
+
   document.querySelectorAll('.path-row').forEach(row => {
     const fitsSpace = Boolean(spaceSelect.value) && row.dataset.pathSpace === spaceSelect.value
     const matchTag = row.querySelector('.path-row__match')
@@ -1018,9 +1057,14 @@ function setFormSelection({ space, service, frequency, sizeHint, scroll = false,
     frequencySelect.value = frequency
     highlighted.push(frequencySelect)
   }
-  if (sizeHint && sizeField && !sizeField.value.trim()) {
+  if (sizeHint && sizeField && (!sizeField.value.trim() || sizeField.dataset.autofilled === 'true')) {
     sizeField.value = sizeHint
+    sizeField.dataset.autofilled = 'true'
     highlighted.push(sizeField)
+  }
+
+  if (scopeHelperCtrl && space !== undefined) {
+    scopeHelperCtrl.syncSpace(space)
   }
 
   updateSummary()
@@ -1056,31 +1100,48 @@ document.querySelectorAll('.space-card').forEach(card => {
     const alreadySelected = spaceSelect.value === selectedId
     if (alreadySelected) {
       spaceSelect.value = ''
+      if (scopeHelperCtrl) scopeHelperCtrl.syncSpace(null)
       updateSummary()
-      spaceStatus.querySelector('.space-status__text').textContent =
-        'Selection cleared — choose Home or Workplace, or jump directly to a path below.'
-      spaceContinueLink.hidden = true
       return
     }
 
+    const otherSpaceExclusivePath = selectedId === 'Home' ? 'Workplace rhythm' : 'Recurring care'
+    const shouldUpdateService = !serviceSelect.value || serviceSelect.value === otherSpaceExclusivePath
+    const nextService = shouldUpdateService ? spaceObj.recommendedPath : serviceSelect.value
+
+    const otherDefaultFreq = selectedId === 'Home' ? 'Weekly' : 'Bi-weekly'
+    const shouldUpdateFrequency = !frequencySelect.value || (shouldUpdateService && frequencySelect.value === otherDefaultFreq)
+    const nextFrequency = shouldUpdateFrequency ? spaceObj.defaultFrequency : frequencySelect.value
+
     setFormSelection({
       space: spaceObj.id,
-      service: serviceSelect.value || spaceObj.recommendedPath,
-      frequency: frequencySelect.value || spaceObj.defaultFrequency,
+      service: nextService,
+      frequency: nextFrequency,
     })
-
-    spaceStatus.querySelector('.space-status__text').textContent =
-      `Selected: ${spaceObj.label}. Matching path (${spaceObj.recommendedPath}) and estimate summary updated below.`
-    spaceContinueLink.hidden = false
   })
 })
 
 document.querySelectorAll('.path-choose-btn').forEach(btn => {
   btn.addEventListener('click', () => {
+    const chosenService = btn.dataset.service
+    const defaultSpace = btn.dataset.space
+    const defaultFreq = btn.dataset.frequency
+
+    let nextSpace = spaceSelect.value || defaultSpace
+    if (chosenService === 'Workplace rhythm') {
+      nextSpace = 'Workplace'
+    } else if (chosenService === 'Recurring care') {
+      nextSpace = 'Home'
+    }
+
+    const nextFrequency = !frequencySelect.value || chosenService === 'Deep reset'
+      ? defaultFreq
+      : frequencySelect.value
+
     setFormSelection({
-      service: btn.dataset.service,
-      space: spaceSelect.value || btn.dataset.space,
-      frequency: frequencySelect.value || btn.dataset.frequency,
+      service: chosenService,
+      space: nextSpace,
+      frequency: nextFrequency,
       scroll: true,
       focusForm: true,
     })
@@ -1088,10 +1149,15 @@ document.querySelectorAll('.path-choose-btn').forEach(btn => {
 })
 
 ;[serviceSelect, spaceSelect, frequencySelect].forEach(sel => {
-  sel.addEventListener('change', updateSummary)
+  sel.addEventListener('change', () => {
+    if (sel === spaceSelect && scopeHelperCtrl) {
+      scopeHelperCtrl.syncSpace(spaceSelect.value)
+    }
+    updateSummary()
+  })
 })
 
-initScopeHelper({
+scopeHelperCtrl = initScopeHelper({
   mountTarget: document.getElementById('scopeHelperMount'),
   paths: servicePaths,
   icon,
@@ -1106,13 +1172,19 @@ initScopeHelper({
   },
 })
 
-initAssistant({
+assistantCtrl = initAssistant({
   mountTarget: document.querySelector('#app'),
   servicePaths,
   estimateFactors,
   careStandards,
   brandMarkHtml: brandSymbolSvg({ decorative: true }),
   icon,
+  onToggle: (isOpen) => {
+    if (isOpen && navLinks.classList.contains('nav-links--open')) {
+      closeMobileNav()
+    }
+    syncMobileSticky()
+  },
   onSelectService: (handoff = {}) => {
     setFormSelection({
       ...handoff,
@@ -1140,18 +1212,27 @@ let isSubmitting = false
 function clearFieldError(groupId, field) {
   const group = document.getElementById(groupId)
   if (group) group.classList.remove('form-group--error')
-  if (field) field.classList.remove('form-control--error')
+  if (field) {
+    field.classList.remove('form-control--error')
+    field.removeAttribute('aria-invalid')
+  }
 }
 
 function clearFieldErrors() {
   form.querySelectorAll('.form-group--error').forEach(el => el.classList.remove('form-group--error'))
-  form.querySelectorAll('.form-control--error').forEach(el => el.classList.remove('form-control--error'))
+  form.querySelectorAll('.form-control--error').forEach(el => {
+    el.classList.remove('form-control--error')
+    el.removeAttribute('aria-invalid')
+  })
 }
 
 function setFieldError(groupId, field, errId, errText) {
   const group = document.getElementById(groupId)
   if (group) group.classList.add('form-group--error')
-  if (field) field.classList.add('form-control--error')
+  if (field) {
+    field.classList.add('form-control--error')
+    field.setAttribute('aria-invalid', 'true')
+  }
   if (errId && errText) {
     const errSpan = document.querySelector(`#${errId} span`)
     if (errSpan) errSpan.textContent = errText
@@ -1184,12 +1265,20 @@ function syncContactPreferenceUI() {
 prefSelect.addEventListener('change', syncContactPreferenceUI)
 syncContactPreferenceUI()
 
+const sizeFieldEl = document.getElementById('cf-size')
+if (sizeFieldEl) {
+  sizeFieldEl.addEventListener('input', () => {
+    delete sizeFieldEl.dataset.autofilled
+  })
+}
+
 function clearFieldErrorOnInput(field, groupId) {
   field.addEventListener('input', () => {
     clearFieldError(groupId, field)
     if (feedback.classList.contains('form-feedback--error')) {
       feedback.className = 'form-feedback'
       feedback.textContent = ''
+      feedback.setAttribute('role', 'status')
     }
   })
 }
@@ -1316,6 +1405,7 @@ form.addEventListener('submit', async (e) => {
   }
 
   if (hasError) {
+    feedback.setAttribute('role', 'alert')
     feedback.classList.add('form-feedback--error')
     feedback.textContent = 'Please check the highlighted fields below.'
     const firstError = form.querySelector('.form-group--error .form-control')
@@ -1346,18 +1436,23 @@ form.addEventListener('submit', async (e) => {
     await insertWithTimeout(payload, SUBMISSION_TIMEOUT_MS)
 
     form.reset()
+    if (sizeFieldEl) delete sizeFieldEl.dataset.autofilled
     prefSelect.value = 'Email'
     syncContactPreferenceUI()
+    if (scopeHelperCtrl) scopeHelperCtrl.syncSpace(null)
     updateSummary()
 
+    feedback.setAttribute('role', 'status')
     feedback.classList.add('form-feedback--success')
     feedback.textContent = isLiveSupabase
       ? 'Request received and stored in demo storage. No email was sent and no booking was created.'
       : 'Request received and stored locally in memory for this session. No email was sent and no booking was created.'
+    feedback.focus()
 
     showToastWithTimer(rawName.split(' ')[0])
   } catch (err) {
     const isTimeout = err?.name === 'AbortError' || err?.name === 'TimeoutError'
+    feedback.setAttribute('role', 'alert')
     feedback.classList.add('form-feedback--error')
     feedback.textContent = isTimeout
       ? 'The request timed out after 15 seconds before storage could be confirmed. Your details remain in the form—please try again.'
@@ -1371,19 +1466,32 @@ form.addEventListener('submit', async (e) => {
   }
 })
 
-/* ----- Mobile Sticky CTA: visible only past hero and hidden at estimate form ----- */
+/* ----- Mobile Sticky CTA: visible only past hero and hidden at estimate, footer, modals, nav, or advisor ----- */
 const mobileStickyCta = document.getElementById('mobileStickyCta')
 const mobileStickyLink = document.getElementById('mobileStickyLink')
 const heroEl = document.getElementById('home')
 const estimateEl = document.getElementById('estimate')
+const footerEl = document.querySelector('.footer')
 
 let pastHero = false
 let nearEstimate = false
+let nearFooter = false
 let formInputFocused = false
 
-function syncMobileSticky() {
+syncMobileSticky = function () {
   if (!mobileStickyCta || !mobileStickyLink) return
-  const shouldShow = pastHero && !nearEstimate && !formInputFocused
+  const anyModalOpen = allModals.some(m => m.classList.contains('modal-backdrop--open'))
+  const navOpen = navLinks.classList.contains('nav-links--open')
+  const advisorOpen = Boolean(assistantCtrl?.isOpen())
+  const shouldShow =
+    pastHero &&
+    !nearEstimate &&
+    !nearFooter &&
+    !formInputFocused &&
+    !anyModalOpen &&
+    !navOpen &&
+    !advisorOpen
+
   mobileStickyCta.classList.toggle('mobile-sticky-cta--visible', shouldShow)
   mobileStickyCta.setAttribute('aria-hidden', String(!shouldShow))
   mobileStickyLink.tabIndex = shouldShow ? 0 : -1
@@ -1402,6 +1510,14 @@ if (heroEl && estimateEl && 'IntersectionObserver' in window) {
 
   heroObserver.observe(heroEl)
   estimateObserver.observe(estimateEl)
+
+  if (footerEl) {
+    const footerObserver = new IntersectionObserver((entries) => {
+      nearFooter = entries[0].isIntersecting
+      syncMobileSticky()
+    }, { threshold: 0.02 })
+    footerObserver.observe(footerEl)
+  }
 }
 
 form.addEventListener('focusin', () => {

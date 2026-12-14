@@ -22,8 +22,8 @@ export function initScopeHelper({ mountTarget, paths, icon, onApplyPath }) {
     <div class="scope-helper">
       <div class="scope-helper__bar">
         <div class="scope-helper__prompt">
-          <span class="scope-helper__label">Unsure which level of care fits your space?</span>
-          <span class="scope-helper__hint">Use our guided path selector to narrow down the right starting point.</span>
+          <span class="scope-helper__label">Quick path selector</span>
+          <span class="scope-helper__hint">Answer up to 3 quick prompts to narrow down a care path right here.</span>
         </div>
         <button
           type="button"
@@ -274,6 +274,23 @@ export function initScopeHelper({ mountTarget, paths, icon, onApplyPath }) {
 
   syncRadiogroupSemantics()
   renderResult()
+
+  return {
+    syncSpace(space) {
+      if (space === 'Home' || space === 'Workplace') {
+        state.space = space
+        if (space === 'Workplace' && state.need === 'routine') {
+          state.need = 'workplace'
+        } else if (space === 'Home' && state.need === 'workplace') {
+          state.need = 'routine'
+        }
+      } else if (!space) {
+        state.space = null
+      }
+      syncRadiogroupSemantics()
+      renderResult()
+    },
+  }
 }
 
 /**
@@ -289,8 +306,9 @@ export function initAssistant({
   brandMarkHtml = '',
   icon,
   onSelectService,
+  onToggle,
 }) {
-  if (!mountTarget || !Array.isArray(servicePaths)) return
+  if (!mountTarget || !Array.isArray(servicePaths)) return null
 
   const pathById = Object.fromEntries(servicePaths.map(p => [p.id, p]))
 
@@ -305,7 +323,7 @@ export function initAssistant({
       id="assistantLauncher"
       aria-expanded="false"
       aria-controls="assistantPanel"
-      aria-label="Open NorthStar Service Advisor (Interactive Demo Concept)"
+      aria-label="Open NorthStar Service Advisor (Guided Q&A Demo)"
     >
       <span class="assistant-launcher__icon" aria-hidden="true">${brandMarkHtml || icon.arrowRight}</span>
       <span class="assistant-launcher__label">Service Advisor</span>
@@ -322,7 +340,7 @@ export function initAssistant({
       <header class="assistant-header">
         <div class="assistant-header__title-wrap">
           <h2 class="assistant-header__title" id="assistantTitle">Service Advisor</h2>
-          <p class="assistant-header__subtitle">Predefined interactive guide · Demo</p>
+          <p class="assistant-header__subtitle">Guided Q&amp;A · Demo concept</p>
         </div>
         <div class="assistant-header__actions">
           <button
@@ -346,7 +364,7 @@ export function initAssistant({
         </div>
       </header>
 
-      <div class="assistant-messages" id="assistantMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
+      <div class="assistant-messages" id="assistantMessages" role="log" aria-live="polite" aria-relevant="additions" aria-label="Conversation messages" tabindex="0"></div>
       <div class="assistant-actions" id="assistantActions"></div>
     </section>
   `
@@ -416,16 +434,21 @@ export function initAssistant({
     return `<div class="assistant-msg__note">${icon.info}<span>${escapeHtml(text)}</span></div>`
   }
 
-  function appendMessage(sender, htmlContent) {
+  function appendMessage(sender, htmlContent, { scrollToStart = false } = {}) {
     const wrapper = document.createElement('div')
     wrapper.className = `assistant-msg assistant-msg--${sender}`
     wrapper.innerHTML = `<div class="assistant-msg__bubble">${htmlContent}</div>`
     messagesEl.appendChild(wrapper)
-    messagesEl.scrollTop = messagesEl.scrollHeight
+    if (scrollToStart) {
+      messagesEl.scrollTop = Math.max(0, wrapper.offsetTop - 10)
+    } else {
+      messagesEl.scrollTop = messagesEl.scrollHeight
+    }
+    return wrapper
   }
 
   function appendUserMessage(text) {
-    appendMessage('user', escapeHtml(text))
+    return appendMessage('user', escapeHtml(text))
   }
 
   function getStepConfig(step) {
@@ -445,10 +468,10 @@ export function initAssistant({
         return {
           botHtml: `First, what kind of property or space are we looking after?`,
           actions: [
-            { label: 'Home or apartment', next: 'home_priority', setContext: { space: 'Home' } },
-            { label: 'Office, retail, or shared workplace', next: 'workplace_priority', setContext: { space: 'Workplace' } },
-            { label: 'Not sure yet', next: 'path_unsure', setContext: { space: 'Not sure' } },
-            { label: 'Back to topics', next: 'welcome', variant: 'subtle' },
+            { label: 'Home or apartment', next: 'home_priority', setContext: { space: 'Home', sizeHint: null, priority: null } },
+            { label: 'Office, retail, or shared workplace', next: 'workplace_priority', setContext: { space: 'Workplace', sizeHint: null, priority: null } },
+            { label: 'Not sure yet', next: 'path_unsure', setContext: { space: 'Not sure', sizeHint: null, priority: null } },
+            { label: 'Back to topics', next: 'welcome', variant: 'subtle', resetContext: true },
           ],
         }
 
@@ -459,7 +482,7 @@ export function initAssistant({
             { label: 'Regular upkeep & weekly/bi-weekly rhythm', next: 'rec_recurring', setContext: { priority: 'Routine upkeep' } },
             { label: 'Move-in, move-out, or intensive deep clean', next: 'rec_deep', setContext: { priority: 'Deep reset' } },
             { label: 'Check by approximate size', next: 'choose_size' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
+            { label: 'Start over', next: 'welcome', variant: 'subtle', resetContext: true },
           ],
         }
 
@@ -469,7 +492,7 @@ export function initAssistant({
           actions: [
             { label: 'Quiet-window or after-hours routine', next: 'rec_workplace', setContext: { priority: 'Quiet-window routine' } },
             { label: 'Initial intensive reset before recurring care', next: 'rec_deep_workplace', setContext: { priority: 'Intensive reset' } },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
+            { label: 'Start over', next: 'welcome', variant: 'subtle', resetContext: true },
           ],
         }
 
@@ -482,7 +505,7 @@ export function initAssistant({
             { label: 'Large home or multi-floor space', next: 'size_large', setContext: { space: context.space || 'Home', sizeHint: 'Large home / multi-floor space' } },
             { label: 'Office, studio, or retail floorplan', next: 'rec_workplace', setContext: { space: 'Workplace', sizeHint: 'Office, studio, or retail floorplan' } },
             { label: 'Compare all 3 paths', next: 'compare_paths' },
-            { label: 'Back to topics', next: 'welcome', variant: 'subtle' },
+            { label: 'Back to topics', next: 'welcome', variant: 'subtle', resetContext: true },
           ],
         }
 
@@ -492,7 +515,7 @@ export function initAssistant({
           botHtml: `
             For a <strong>compact home or apartment</strong>, <strong>Recurring care</strong> works well for routine upkeep (or <strong>Deep reset</strong> for move-in/move-out):
             ${renderPathCard(path, { extraMeta: `Size note: ${context.sizeHint}` })}
-            ${renderDemoDisclaimer('No fixed prices are shown until your space details are reviewed.')}
+            ${renderDemoDisclaimer('Defaults to a Bi-weekly cadence—you can adjust frequency directly in the estimate form.')}
           `,
           actions: [
             {
@@ -501,7 +524,7 @@ export function initAssistant({
               variant: 'primary',
             },
             { label: 'Need an intensive move-in/deep clean instead?', next: 'rec_deep' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
+            { label: 'Start over', next: 'welcome', variant: 'subtle', resetContext: true },
           ],
         }
       }
@@ -512,7 +535,7 @@ export function initAssistant({
           botHtml: `
             For a <strong>family home</strong>, most households start with <strong>Recurring care</strong> on a weekly or bi-weekly cadence:
             ${renderPathCard(path, { extraMeta: `Size note: ${context.sizeHint}` })}
-            ${renderDemoDisclaimer('You can note specific rooms, pets, or delicate surfaces in the estimate form.')}
+            ${renderDemoDisclaimer('Defaults to Bi-weekly; you can adjust cadence and note pets or delicate surfaces in the form.')}
           `,
           actions: [
             {
@@ -521,7 +544,7 @@ export function initAssistant({
               variant: 'primary',
             },
             { label: 'Start with a Deep reset first', next: 'rec_deep' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
+            { label: 'Start over', next: 'welcome', variant: 'subtle', resetContext: true },
           ],
         }
       }
@@ -541,7 +564,7 @@ export function initAssistant({
               variant: 'primary',
             },
             { label: 'Use Recurring care instead', next: 'rec_recurring' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
+            { label: 'Start over', next: 'welcome', variant: 'subtle', resetContext: true },
           ],
         }
       }
@@ -551,8 +574,8 @@ export function initAssistant({
         return {
           botHtml: `
             <strong>01 · Recurring care</strong> matches ongoing home upkeep:
-            ${renderPathCard(path)}
-            ${renderDemoDisclaimer('Selecting below pre-fills the estimate form—no email or booking is created automatically.')}
+            ${renderPathCard(path, context.sizeHint ? { extraMeta: `Size note: ${context.sizeHint}` } : {})}
+            ${renderDemoDisclaimer('Pre-fills Recurring care (Bi-weekly, adjustable in form)—no email or booking is created automatically.')}
           `,
           actions: [
             {
@@ -561,7 +584,7 @@ export function initAssistant({
               variant: 'primary',
             },
             { label: 'Match by space size', next: 'choose_size' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
+            { label: 'Start over', next: 'welcome', variant: 'subtle', resetContext: true },
           ],
         }
       }
@@ -571,8 +594,8 @@ export function initAssistant({
         return {
           botHtml: `
             <strong>02 · Deep reset</strong> is designed for move-ins, move-outs, and intensive detail work:
-            ${renderPathCard(path)}
-            ${renderDemoDisclaimer('Selecting below pre-fills the estimate form—no email or booking is created automatically.')}
+            ${renderPathCard(path, context.sizeHint ? { extraMeta: `Size note: ${context.sizeHint}` } : {})}
+            ${renderDemoDisclaimer('Pre-fills the estimate form—no email or booking is created automatically.')}
           `,
           actions: [
             {
@@ -581,7 +604,7 @@ export function initAssistant({
               variant: 'primary',
             },
             { label: 'Compare with Recurring care', next: 'rec_recurring' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
+            { label: 'Start over', next: 'welcome', variant: 'subtle', resetContext: true },
           ],
         }
       }
@@ -592,7 +615,7 @@ export function initAssistant({
           botHtml: `
             <strong>03 · Workplace rhythm</strong> is structured for offices, retail spaces, and studios:
             ${renderPathCard(path, context.sizeHint ? { extraMeta: `Size note: ${context.sizeHint}` } : {})}
-            ${renderDemoDisclaimer('Describe access windows and workstation layout in your estimate request.')}
+            ${renderDemoDisclaimer('Defaults to Weekly (adjustable in form). Describe access windows and layout in your estimate notes.')}
           `,
           actions: [
             {
@@ -601,7 +624,7 @@ export function initAssistant({
               variant: 'primary',
             },
             { label: 'How do estimates work?', next: 'how_to_estimate' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
+            { label: 'Start over', next: 'welcome', variant: 'subtle', resetContext: true },
           ],
         }
       }
@@ -621,7 +644,7 @@ export function initAssistant({
               variant: 'primary',
             },
             { label: 'View Workplace rhythm instead', next: 'rec_workplace' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
+            { label: 'Start over', next: 'welcome', variant: 'subtle', resetContext: true },
           ],
         }
       }
@@ -639,7 +662,7 @@ export function initAssistant({
               variant: 'primary',
             },
             { label: 'Compare all 3 paths', next: 'compare_paths' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
+            { label: 'Start over', next: 'welcome', variant: 'subtle', resetContext: true },
           ],
         }
 
@@ -651,10 +674,10 @@ export function initAssistant({
             ${renderDemoDisclaimer('Choose any path below to jump straight to the estimate form with that selection.')}
           `,
           actions: [
-            { label: 'Choose 01 · Recurring care', handoff: { space: 'Home', service: 'Recurring care', frequency: 'Bi-weekly' } },
-            { label: 'Choose 02 · Deep reset', handoff: { space: 'Home', service: 'Deep reset', frequency: 'One-time / Move-in' } },
-            { label: 'Choose 03 · Workplace rhythm', handoff: { space: 'Workplace', service: 'Workplace rhythm', frequency: 'Weekly' } },
-            { label: 'Back to topics', next: 'welcome', variant: 'subtle' },
+            { label: 'Choose 01 · Recurring care', handoff: { space: 'Home', service: 'Recurring care', frequency: 'Bi-weekly', sizeHint: context.sizeHint } },
+            { label: 'Choose 02 · Deep reset', handoff: { space: context.space === 'Workplace' ? 'Workplace' : 'Home', service: 'Deep reset', frequency: 'One-time / Move-in', sizeHint: context.sizeHint } },
+            { label: 'Choose 03 · Workplace rhythm', handoff: { space: 'Workplace', service: 'Workplace rhythm', frequency: 'Weekly', sizeHint: context.sizeHint } },
+            { label: 'Back to topics', next: 'welcome', variant: 'subtle', resetContext: true },
           ],
         }
 
@@ -666,7 +689,7 @@ export function initAssistant({
             { label: '02 · Deep reset', next: 'rec_deep' },
             { label: '03 · Workplace rhythm', next: 'rec_workplace' },
             { label: 'Products & surface protection', next: 'care_standards' },
-            { label: 'Back to topics', next: 'welcome', variant: 'subtle' },
+            { label: 'Back to topics', next: 'welcome', variant: 'subtle', resetContext: true },
           ],
         }
 
@@ -679,8 +702,8 @@ export function initAssistant({
           `,
           actions: [
             { label: 'Help me choose a care path', next: 'choose_space' },
-            { label: 'Go to Estimate Form', handoff: {}, variant: 'primary' },
-            { label: 'Start over', next: 'welcome', variant: 'subtle' },
+            { label: 'Go to Estimate Form', handoff: { space: context.space || undefined, sizeHint: context.sizeHint || undefined }, variant: 'primary' },
+            { label: 'Start over', next: 'welcome', variant: 'subtle', resetContext: true },
           ],
         }
 
@@ -697,9 +720,9 @@ export function initAssistant({
             ${renderDemoDisclaimer('Portfolio demonstration: submitting the form records the inquiry locally or in Supabase without sending real emails.')}
           `,
           actions: [
-            { label: 'Go to Estimate Form', handoff: {}, variant: 'primary' },
+            { label: 'Go to Estimate Form', handoff: { space: context.space || undefined, sizeHint: context.sizeHint || undefined }, variant: 'primary' },
             { label: 'Help me choose a care path', next: 'choose_space' },
-            { label: 'Back to topics', next: 'welcome', variant: 'subtle' },
+            { label: 'Back to topics', next: 'welcome', variant: 'subtle', resetContext: true },
           ],
         }
 
@@ -738,15 +761,26 @@ export function initAssistant({
   }
 
   function goToStep(step, userEcho = null) {
+    let anchorEl = null
     if (userEcho) {
-      appendUserMessage(userEcho)
+      anchorEl = appendUserMessage(userEcho)
     }
     const config = getStepConfig(step)
-    appendMessage('bot', config.botHtml)
+    const botEl = appendMessage('bot', config.botHtml, { scrollToStart: !anchorEl })
+    if (anchorEl) {
+      messagesEl.scrollTop = Math.max(0, anchorEl.offsetTop - 10)
+    } else if (botEl) {
+      messagesEl.scrollTop = Math.max(0, botEl.offsetTop - 10)
+    }
     renderActions(config.actions)
   }
 
   function handleAction(action) {
+    if (action.resetContext) {
+      context.space = null
+      context.sizeHint = null
+      context.priority = null
+    }
     if (action.setContext) {
       Object.assign(context, action.setContext)
     }
@@ -773,6 +807,7 @@ export function initAssistant({
   function openPanel() {
     panel.hidden = false
     launcher.setAttribute('aria-expanded', 'true')
+    if (typeof onToggle === 'function') onToggle(true)
     closeBtn.focus()
   }
 
@@ -780,6 +815,7 @@ export function initAssistant({
     if (panel.hidden) return
     panel.hidden = true
     launcher.setAttribute('aria-expanded', 'false')
+    if (typeof onToggle === 'function') onToggle(false)
     if (restoreFocus) {
       launcher.focus()
     }
@@ -806,10 +842,16 @@ export function initAssistant({
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || panel.hidden) return
     const openModal = document.querySelector('.modal-backdrop--open')
-    if (openModal) return
+    const openNav = document.querySelector('.nav-links--open')
+    if (openModal || openNav) return
     e.stopPropagation()
     closePanel({ restoreFocus: true })
   })
 
   resetConversation()
+
+  return {
+    close: (opts) => closePanel(opts),
+    isOpen: () => !panel.hidden,
+  }
 }
