@@ -1,7 +1,7 @@
 import './style.css'
 import './assistant.css'
 import { createClient } from '@supabase/supabase-js'
-import { initScopeHelper } from './assistant.js'
+import { initScopeHelper, initAssistant } from './assistant.js'
 import { brandLogoHtml, brandSymbolSvg } from './logo.js'
 import heroWebp560 from './src/assets/images/hero_cleaning_detail_560.webp'
 import heroWebp896 from './src/assets/images/hero_cleaning_detail_896.webp'
@@ -1002,8 +1002,9 @@ function updateSummary() {
   })
 }
 
-function setFormSelection({ space, service, frequency, scroll = false, focusForm = false } = {}) {
+function setFormSelection({ space, service, frequency, sizeHint, scroll = false, focusForm = false } = {}) {
   const highlighted = []
+  const sizeField = document.getElementById('cf-size')
 
   if (space && Array.from(spaceSelect.options).some(o => o.value === space)) {
     spaceSelect.value = space
@@ -1016,6 +1017,10 @@ function setFormSelection({ space, service, frequency, scroll = false, focusForm
   if (frequency && Array.from(frequencySelect.options).some(o => o.value === frequency)) {
     frequencySelect.value = frequency
     highlighted.push(frequencySelect)
+  }
+  if (sizeHint && sizeField && !sizeField.value.trim()) {
+    sizeField.value = sizeHint
+    highlighted.push(sizeField)
   }
 
   updateSummary()
@@ -1037,7 +1042,7 @@ function setFormSelection({ space, service, frequency, scroll = false, focusForm
   }
 
   if (focusForm) {
-    const target = document.getElementById('cf-size') || document.getElementById('cf-name')
+    const target = (sizeField && !sizeField.value.trim()) ? sizeField : document.getElementById('cf-name')
     if (target) target.focus({ preventScroll: true })
   }
 }
@@ -1095,6 +1100,22 @@ initScopeHelper({
       space,
       service,
       frequency,
+      scroll: true,
+      focusForm: true,
+    })
+  },
+})
+
+initAssistant({
+  mountTarget: document.querySelector('#app'),
+  servicePaths,
+  estimateFactors,
+  careStandards,
+  brandMarkHtml: brandSymbolSvg({ decorative: true }),
+  icon,
+  onSelectService: (handoff = {}) => {
+    setFormSelection({
+      ...handoff,
       scroll: true,
       focusForm: true,
     })

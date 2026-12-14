@@ -28,6 +28,7 @@ Rather than generic promise cards, unverified star ratings, or fixed pricing tie
    - Form values are preserved on timeout or error; reset occurs only after confirmed storage.
    - Honest status messaging distinguishing between **request received/stored** and **email sent** (no real email is sent).
 7. **Quiet Footer & Secondary Modals** — Company links, illustrative contact details (including explicit `WhatsApp: Not configured`), and keyboard-accessible **Case Study**, **Privacy Policy**, and **Terms of Service** modals.
+8. **NorthStar Service Advisor (`assistant.js`)** — Predefined conversational dialog (`role="dialog"`, `role="log"`, `aria-live="polite"`) guiding visitors by space type, approximate size, and priorities with dynamic cards built from the active care paths, estimate factors, and operational standards, reset/close controls, Escape handling, and direct pre-fill handoff to `#estimate`. (Predefined guided flow only — no LLM or external AI API.)
 
 ---
 
@@ -46,10 +47,10 @@ Rather than generic promise cards, unverified star ratings, or fixed pricing tie
 northstar-cleaning/
 ├── index.html                 # Entry HTML, fonts, Open Graph metadata (/og-northstar.jpg)
 ├── main.js                    # Page composition, orientation state, form validation & Supabase/timeout logic
-├── assistant.js               # Inline Scope Helper (WAI-ARIA radiogroup)
+├── assistant.js               # Inline Scope Helper + NorthStar Service Advisor dialog
 ├── logo.js                    # Inline SVG Polaris roof-and-star brand mark
 ├── style.css                  # Design tokens, responsive layout, modals, mobile sticky CTA
-├── assistant.css              # Scope Helper component styles
+├── assistant.css              # Scope Helper & Service Advisor component styles
 ├── vite.config.js             # Vite server/preview configuration (0.0.0.0:3000)
 ├── package.json               # Scripts & dependencies
 ├── .env.example               # VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY template
