@@ -17,18 +17,8 @@ export function brandSymbolSvg({ className = '', decorative = true, title = 'Nor
 }
 
 export function brandLogoHtml({ href = '#home', ariaLabel = 'NorthStar Cleaning home', compact = false } = {}) {
-  if (compact) {
-    return `<a href="${href}" class="brand brand--compact" aria-label="${ariaLabel}">
+  const modifier = compact ? ' brand--compact' : ' brand--footer'
+  return `<a href="${href}" class="brand${modifier}" aria-label="${ariaLabel}">
   <span class="brand__mark">${brandSymbolSvg({ decorative: true })}</span>
-  <span class="brand__title">North<span class="brand__title-accent">Star</span> Cleaning</span>
-</a>`
-  }
-
-  return `<a href="${href}" class="brand" aria-label="${ariaLabel}">
-  <span class="brand__mark">${brandSymbolSvg({ decorative: true })}</span>
-  <span class="brand__wordmark">
-    <span class="brand__title">North<span class="brand__title-accent">Star</span></span>
-    <span class="brand__subtitle">Cleaning</span>
-  </span>
 </a>`
 }

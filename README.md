@@ -8,27 +8,30 @@ A calm, orientation-driven cleaning service showcase built around the **“Findi
 
 ---
 
-## Concept & Architecture (“Finding North”)
+## Concept & Architecture (“Finding North” — Interactive & Tactile)
 
-Rather than generic promise cards, unverified star ratings, or fixed pricing tiers, the landing page is structured as a short four-step decision route:
+Rather than generic promise cards, unverified star ratings, or fixed pricing tiers, the landing page blends calm editorial trust with tactile, theme-matched interactions across a four-step decision route:
 
-1. **Editorial Hero (`#home`)** — Detail photography in morning light, single primary CTA (`Request an estimate`), secondary anchor (`See how it works`), and a 3-stop decision route (`Space` → `Care path` → `Tailored estimate`).
-2. **Space Choice (`#space-choice`)** — Interactive selection between **Home** and **Workplace** that highlights matching care paths and pre-populates the estimate summary.
-   - **Integrated Scope Helper (`assistant.js`)** — An optional, collapsible path finder embedded directly inside Step 01 using WAI-ARIA `role="radiogroup"` / `role="radio"` semantics, roving `tabindex`, arrow-key navigation, and an `aria-live="polite"` recommendation summary.
-3. **Numbered Care Paths (`#services`)** — Three horizontal service paths instead of identical cards:
+1. **Editorial Hero & Wipe-to-Reveal (`#home`)** — Detail photography with an interactive **squeegee morning-mist overlay** (`#heroFrame`, starting 58% wiped) controlled by pointer drag, touch, keyboard range slider (`#heroWipeRange`), or one-tap **Wipe clean / Mist it again** button (`#heroWipeToggle`) with `"Sparkling!"` feedback at 100%. Includes a scroll-scrubbed rotating **Polaris** mark, a circular editorial stamp (`CLEAR SCOPE · NO GUESSWORK · DEMO`), single primary CTA (`Request an estimate`), secondary anchor (`See how it works`), and a 3-stop decision route (`Space` → `Care path` → `Tailored estimate`).
+2. **Slanted Marquee Ribbon** — Subtle angled Deep Field band between the Hero and Step 01 with light copy (*Less dusting · More living · Written scope...*). Pauses on hover and stops under `prefers-reduced-motion: reduce`.
+3. **Space Choice (`#space-choice`)** — Interactive selection between **Home** and **Workplace** (*“What are we rescuing today?”*) with a tilted **`Picked!`** stamp, subtle fine-pointer desktop tilt, and synchronized status bar (`#spaceStatus`) that highlights matching care paths and pre-populates the estimate summary.
+   - **Integrated Scope Helper (`assistant.js`)** — An optional, collapsible **Quick path selector** embedded directly inside Step 01 using WAI-ARIA `role="radiogroup"` / `role="radio"` semantics, roving `tabindex`, arrow-key navigation, `syncSpace()` two-way sync with Space Cards and `#cf-space`, and an `aria-live="polite"` recommendation summary.
+4. **Numbered Care Paths & Clickable Hotspots (`#services`)** — Three horizontal service paths instead of identical cards, each with interactive **priority spot chips** (e.g., *Pet hair zones*, *Inside the oven*, *Meeting room glass*):
    - `01` **Recurring care** (ongoing home upkeep)
    - `02` **Deep reset** (move-in, move-out, or intensive recovery)
    - `03` **Workplace rhythm** (scheduled office, retail, or shared-space cleaning)
-4. **How It Works & Estimate Factors (`#how-it-works`)** — Four clear process steps (`Tell us about the space` → `We clarify the scope` → `You receive an estimate` → `We agree on the schedule`) paired with transparent **Estimate Factors** (space type, scope depth, visit cadence, and special care).
-5. **Operational Standards (`#approach`)** — “What we pay attention to” highlights four concrete care practices (written scope, predictable access, client-requested products, and surface protection) without invented testimonials or numeric claims.
-6. **Estimate Request Form (`#estimate`)** — Synchronized summary panel alongside a validated form featuring:
-   - Service/care path, space type, desired cadence, and approximate size.
+   - Selected spots appear in `#hotspotBar`, the estimate summary (`#summaryHotspotsRow`), `#hotspotMessageNote`, and travel automatically with the submitted inquiry (cleared on reset).
+5. **Organic SVG Wave Transitions & How It Works (`#how-it-works`)** — Curved SVG dividers frame the Deep Field band containing four process steps and transparent **Estimate Factors** (space type, scope depth, visit cadence, and special care).
+6. **Operational Standards (`#approach`)** — *“The boring stuff we’re obsessed with”* highlights four concrete care practices (written scope, predictable access, client-requested products, and surface protection) in warmer, human English without invented testimonials or numeric claims.
+7. **Estimate Request Form (`#estimate`)** — Synchronized summary panel alongside a validated form featuring:
+   - Service/care path, space type, desired cadence, approximate size (with `dataset.autofilled` tracking so repeated Advisor picks update cleanly unless manually edited), and queued priority hotspots.
    - Dynamic **Preferred contact** (`Email` or `Phone`): only the selected channel is marked `*` / `required` and strictly enforced, while the secondary channel stays optional (and validated if filled).
-   - Controlled **15-second `AbortController` timeout** (`insertWithTimeout`), `aria-busy` loading state, and double-submission lock.
+   - Controlled **15-second `AbortController` timeout** (`insertWithTimeout`), `aria-busy` loading state, `aria-invalid` error state management, live `role="status"` / `role="alert"` feedback focus, and double-submission lock.
    - Form values are preserved on timeout or error; reset occurs only after confirmed storage.
    - Honest status messaging distinguishing between **request received/stored** and **email sent** (no real email is sent).
-7. **Quiet Footer & Secondary Modals** — Company links, illustrative contact details (including explicit `WhatsApp: Not configured`), and keyboard-accessible **Case Study**, **Privacy Policy**, and **Terms of Service** modals.
-8. **NorthStar Service Advisor (`assistant.js`)** — Predefined conversational dialog (`role="dialog"`, `role="log"`, `aria-live="polite"`) guiding visitors by space type, approximate size, and priorities with dynamic cards built from the active care paths, estimate factors, and operational standards, reset/close controls, Escape handling, and direct pre-fill handoff to `#estimate`. (Predefined guided flow only — no LLM or external AI API.)
+8. **Standalone Polaris Identity & Quiet Footer** — `logo.js` renders the **standalone Polaris roof-and-star SVG symbol** prominently without the text wordmark in both navbar (`46×46px` desktop / `40×40px` mobile) and footer (`58×58px` desktop / `52×52px` mobile), preserving `aria-label="NorthStar Cleaning home"`. Footer includes explicit `(illustrative)` labels for contact/hours/location and `WhatsApp: Not configured`, plus keyboard-accessible **Case Study**, **Privacy Policy**, and **Terms of Service** modals.
+9. **Mobile Sticky CTA (`#mobileStickyCta`)** — Appears only past the hero and hides automatically at `#estimate`, `<footer>`, focused form inputs, short mobile landscape heights, open modals, open mobile nav drawer, and open Service Advisor panel.
+10. **NorthStar Service Advisor (`assistant.js`)** — Predefined conversational dialog (`role="dialog"`, `role="log"`, `aria-live="polite"`) guiding visitors by space type, approximate size, and priorities with dynamic cards built from the active care paths, estimate factors, and operational standards, reset/close controls, short-screen scrollable actions, Escape handling, top-aligned scrolling for multi-card replies, and direct pre-fill handoff to `#estimate`. (Predefined guided flow only — no LLM or external AI API.)
 
 ---
 
@@ -36,6 +39,7 @@ Rather than generic promise cards, unverified star ratings, or fixed pricing tie
 
 - **Vite 5** — Development server and production bundler (`allowedHosts: true` configured for preview environments).
 - **Vanilla JavaScript (ES Modules)** — Modular DOM rendering, state synchronization, validation, and accessibility management.
+- **GSAP + ScrollTrigger** — Staggered entrances, hero parallax, scroll-scrubbed Polaris star & circular stamp rotation, staggered section reveals, fine-pointer card tilt, and pop micro-interactions with strict `prefers-reduced-motion: reduce` support.
 - **Custom CSS** — Warm linen (`#F4F1EA`), ink (`#172326`), deep field teal (`#123E3B`), soft mint (`#DCEBE3`), and restrained brass/gold (`#D5A84B`) tokens with `Fraunces` + `DM Sans` typography.
 - **@supabase/supabase-js (Optional)** — Persists inquiries to `contact_submissions` when environment variables are provided, with an automatic in-memory session fallback otherwise.
 
@@ -46,10 +50,11 @@ Rather than generic promise cards, unverified star ratings, or fixed pricing tie
 ```text
 northstar-cleaning/
 ├── index.html                 # Entry HTML, fonts, Open Graph metadata (/og-northstar.jpg)
-├── main.js                    # Page composition, orientation state, form validation & Supabase/timeout logic
+├── main.js                    # Page composition, hotspots, orientation state, form validation & Supabase/timeout logic
+├── motion.js                  # GSAP + ScrollTrigger choreography, Hero squeegee wipe & tactile tilt/pop
 ├── assistant.js               # Inline Scope Helper + NorthStar Service Advisor dialog
-├── logo.js                    # Inline SVG Polaris roof-and-star brand mark
-├── style.css                  # Design tokens, responsive layout, modals, mobile sticky CTA
+├── logo.js                    # Standalone inline SVG Polaris roof-and-star brand mark
+├── style.css                  # Design tokens, Hero wipe, marquee, SVG waves, responsive layout, modals, mobile sticky CTA
 ├── assistant.css              # Scope Helper & Service Advisor component styles
 ├── vite.config.js             # Vite server/preview configuration (0.0.0.0:3000)
 ├── package.json               # Scripts & dependencies

@@ -3,6 +3,7 @@ import './assistant.css'
 import { createClient } from '@supabase/supabase-js'
 import { initScopeHelper, initAssistant } from './assistant.js'
 import { brandLogoHtml, brandSymbolSvg } from './logo.js'
+import { initHeroWipe, initChoreography, popElement } from './motion.js'
 import heroWebp560 from './src/assets/images/hero_cleaning_detail_560.webp'
 import heroWebp896 from './src/assets/images/hero_cleaning_detail_896.webp'
 import heroJpg896 from './src/assets/images/hero_cleaning_detail_896.jpg'
@@ -67,7 +68,7 @@ const spaces = [
   {
     id: 'Home',
     label: 'Home',
-    subtitle: 'Recurring care, deep clean, move-in or move-out.',
+    subtitle: 'Sunday resets, pet hair, and the kitchen after taco night.',
     defaultFrequency: 'Bi-weekly',
     recommendedPath: 'Recurring care',
     webpSrcset: `${homeWebp480} 480w, ${homeWebp800} 800w`,
@@ -78,7 +79,7 @@ const spaces = [
   {
     id: 'Workplace',
     label: 'Workplace',
-    subtitle: 'Office, retail or shared space.',
+    subtitle: 'Offices, studios, and the mystery mugs by the sink.',
     defaultFrequency: 'Weekly',
     recommendedPath: 'Workplace rhythm',
     webpSrcset: `${workplaceWebp480} 480w, ${workplaceWebp800} 800w`,
@@ -95,12 +96,13 @@ const servicePaths = [
     title: 'Recurring care',
     spaceHint: 'Home',
     defaultFrequency: 'Bi-weekly',
-    summary: 'Consistent routine maintenance designed to keep living spaces orderly, fresh, and calm week after week.',
+    summary: 'Consistent upkeep that keeps your place guest-ready without sacrificing your weekends to a vacuum.',
     scope: [
       'Surface dusting and high-touch wipe-down',
       'Kitchen and bathroom sanitization',
       'Floor vacuuming and damp mopping',
     ],
+    hotspots: ['Pet hair zones', 'Stovetop grease', 'Bath mirrors', 'High-touch handles'],
   },
   {
     id: 'deep-reset',
@@ -108,12 +110,13 @@ const servicePaths = [
     title: 'Deep reset',
     spaceHint: 'Home',
     defaultFrequency: 'One-time / Move-in',
-    summary: 'Intensive, room-by-room detailing for move-ins, move-outs, seasonal resets, or spaces needing extra care.',
+    summary: 'Top-to-bottom detailing for move-ins, move-outs, seasonal resets, or corners everyone politely ignores.',
     scope: [
       'Inside cabinets, drawers, and appliances',
       'Grout, tile, and fixture detailing',
       'Baseboards, window sills, and door trim',
     ],
+    hotspots: ['Inside the oven', 'Baseboards & trim', 'Bathroom grout', 'Fridge shelves'],
   },
   {
     id: 'workplace-rhythm',
@@ -121,12 +124,13 @@ const servicePaths = [
     title: 'Workplace rhythm',
     spaceHint: 'Workplace',
     defaultFrequency: 'Weekly',
-    summary: 'Scheduled cleaning structured around offices, studios, and shared workspaces with minimal disruption.',
+    summary: 'Scheduled care built around offices, studios, and shared spaces—showing up quietly so your team never has to.',
     scope: [
       'After-hours or quiet-window scheduling',
       'Workstations, meeting rooms, and shared kitchens',
       'Restroom care and supply replenishment',
     ],
+    hotspots: ['Meeting room glass', 'Shared coffee bar', 'Desk monitors & cables', 'Entry door smudges'],
   },
 ]
 
@@ -164,23 +168,33 @@ const careStandards = [
   {
     num: '01',
     title: 'Written scope before arrival',
-    desc: 'Every visit follows an agreed checklist tailored to your rooms and priorities, so expectations are clear on both sides.',
+    desc: 'Every visit follows an agreed checklist tailored to your rooms—so nobody is guessing whether the baseboards made the cut.',
   },
   {
     num: '02',
     title: 'Predictable access & updates',
-    desc: 'Clear key, entry-code, and arrival window protocols, with straightforward communication before and after visits.',
+    desc: 'Clear key, entry-code, and arrival window habits, plus straightforward notes before and after each visit.',
   },
   {
     num: '03',
     title: 'Client-requested products',
-    desc: 'Mild, low-scent defaults as standard—or specific cleaning products you prefer for sensitive households or finishes.',
+    desc: 'Mild, low-scent defaults that smell clean instead of like a chemistry lab—or your own preferred bottles on request.',
   },
   {
     num: '04',
     title: 'Surface-appropriate protection',
-    desc: 'Color-separated microfiber cloths by zone and careful care around natural stone, oiled timber, and matte hardware.',
+    desc: 'Color-separated microfiber cloths by zone and gentle care for natural stone, oiled timber, and matte hardware.',
   },
+]
+
+const marqueeItems = [
+  'Less dusting',
+  'More living',
+  'Written scope',
+  'Zero surprise fees',
+  'Fresh floors',
+  'Happy Sundays',
+  'Calm workplaces',
 ]
 
 document.querySelector('#app').innerHTML = `
@@ -214,7 +228,7 @@ document.querySelector('#app').innerHTML = `
           <p class="eyebrow">Residential + Commercial cleaning</p>
           <h1 class="hero__title">A cleaner space, with a clearer next step.</h1>
           <p class="hero__desc">
-            Calm, methodical cleaning for homes and workplaces. Choose your space, review the matching care path, and request an estimate tailored to your routine.
+            Calm, thorough cleaning for homes and workplaces—without the checklist guesswork or endless quoting ping-pong. Pick your space, tap your stubborn spots, and get a clear next step.
           </p>
           <div class="hero__actions">
             <a href="#estimate" class="btn btn--primary">Request an estimate</a>
@@ -230,7 +244,7 @@ document.querySelector('#app').innerHTML = `
         </div>
 
         <div class="hero__media">
-          <div class="media-frame hero__frame">
+          <div class="media-frame hero__frame" id="heroFrame" style="--wipe-pos: 58%">
             <picture>
               <source
                 type="image/webp"
@@ -247,6 +261,13 @@ document.querySelector('#app').innerHTML = `
                 referrerPolicy="no-referrer"
               />
             </picture>
+            <div class="hero__mist" aria-hidden="true"></div>
+            <div class="hero__squeegee" aria-hidden="true">
+              <span class="hero__squeegee-handle">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/><polyline points="9 18 3 12 9 6" opacity="0"/></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              </span>
+            </div>
             <div class="media-frame__fallback" aria-hidden="true">
               ${brandSymbolSvg({ decorative: true })}
               <span>NorthStar Cleaning</span>
@@ -254,11 +275,49 @@ document.querySelector('#app').innerHTML = `
             <div class="hero__mark" aria-hidden="true">
               ${brandSymbolSvg({ decorative: true })}
             </div>
+            <div class="hero__wipe-status" id="heroWipeStatus" aria-live="polite">Slide to wipe</div>
+            <input
+              type="range"
+              id="heroWipeRange"
+              class="hero__wipe-range"
+              min="0"
+              max="100"
+              value="58"
+              aria-label="Drag to wipe morning mist off the hero photo"
+            />
           </div>
-          <p class="hero__caption">Illustrative portfolio concept · Detail-focused residential &amp; studio care</p>
+
+          <div class="stamp-badge" aria-hidden="true">
+            <svg viewBox="0 0 120 120" width="96" height="96" class="stamp-badge__ring">
+              <defs>
+                <path id="stampCirclePath" d="M 60,60 m -44,0 a 44,44 0 1,1 88,0 a 44,44 0 1,1 -88,0" />
+              </defs>
+              <text fill="currentColor" font-size="9.5" font-weight="700" letter-spacing="2.3">
+                <textPath href="#stampCirclePath" startOffset="0%">CLEAR SCOPE · NO GUESSWORK · DEMO · </textPath>
+              </text>
+            </svg>
+            <span class="stamp-badge__center">${brandSymbolSvg({ decorative: true })}</span>
+          </div>
+
+          <div class="hero__wipe-bar">
+            <p class="hero__caption">Go ahead, wipe the countertop · Illustrative portfolio concept</p>
+            <button type="button" class="hero__wipe-toggle" id="heroWipeToggle">Wipe clean</button>
+          </div>
         </div>
       </div>
     </section>
+
+    <!-- Slanted marquee ribbon -->
+    <div class="marquee-band" aria-hidden="true">
+      <div class="marquee-band__inner">
+        <div class="marquee-band__track">
+          ${[...marqueeItems, ...marqueeItems, ...marqueeItems].map(item => `
+            <span class="marquee-band__item">${item}</span>
+            <span class="marquee-band__dot">✦</span>
+          `).join('')}
+        </div>
+      </div>
+    </div>
 
     <!-- 2. Space choice -->
     <section class="section space-section" id="space-choice" aria-labelledby="space-title">
@@ -266,10 +325,10 @@ document.querySelector('#app').innerHTML = `
         <div class="section__header section__header--split">
           <div>
             <p class="eyebrow">Step 01 · Orientation</p>
-            <h2 class="section__title" id="space-title">What are we cleaning?</h2>
+            <h2 class="section__title" id="space-title">What are we rescuing today?</h2>
           </div>
           <p class="section__subtitle">
-            Start with the type of space. Your selection highlights the fitting care path and updates the estimate request below.
+            Start with the type of space. Your choice highlights the matching care path and updates the estimate request below (zero pop quizzes—just one optional shortcut).
           </p>
         </div>
 
@@ -298,6 +357,7 @@ document.querySelector('#app').innerHTML = `
                     referrerPolicy="no-referrer"
                   />
                 </picture>
+                <span class="space-card__stamp" aria-hidden="true">Picked!</span>
                 <div class="media-frame__fallback" aria-hidden="true">
                   ${s.icon}
                   <span>${s.label}</span>
@@ -330,10 +390,10 @@ document.querySelector('#app').innerHTML = `
         <div class="section__header section__header--split">
           <div>
             <p class="eyebrow">Step 02 · Cleaning paths</p>
-            <h2 class="section__title" id="services-title">Services organized as clear paths</h2>
+            <h2 class="section__title" id="services-title">Pick your starting path</h2>
           </div>
           <p class="section__subtitle">
-            Rather than one-size-fits-all tiers, choose the level of care that matches where your space is today.
+            Skip the cookie-cutter tiers. Choose a care rhythm below and tap any stubborn spots you want us to prioritize—we’ll pack them right into your estimate.
           </p>
         </div>
 
@@ -347,6 +407,23 @@ document.querySelector('#app').innerHTML = `
               <div class="path-row__main">
                 <h3 class="path-row__title">${p.title}</h3>
                 <p class="path-row__summary">${p.summary}</p>
+                <div class="hotspot-group" role="group" aria-label="Priority spots for ${p.title}">
+                  <span class="hotspot-group__label">Tap stubborn spots to include:</span>
+                  <div class="hotspot-list">
+                    ${p.hotspots.map(spot => `
+                      <button
+                        type="button"
+                        class="hotspot-chip"
+                        data-hotspot="${spot}"
+                        data-hotspot-path="${p.title}"
+                        aria-pressed="false"
+                      >
+                        <span class="hotspot-chip__check" aria-hidden="true">${icon.checkSmall}</span>
+                        <span>${spot}</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
               </div>
               <ul class="path-row__scope">
                 ${p.scope.map(item => `<li>${icon.checkSmall}<span>${item}</span></li>`).join('')}
@@ -366,8 +443,23 @@ document.querySelector('#app').innerHTML = `
             </article>
           `).join('')}
         </div>
+
+        <div class="hotspot-bar" id="hotspotBar" aria-live="polite" hidden>
+          <span class="hotspot-bar__text" id="hotspotBarText"></span>
+          <div class="hotspot-bar__actions">
+            <button type="button" class="btn-text hotspot-bar__clear" id="hotspotClearBtn">Clear spots</button>
+            <a href="#estimate" class="btn btn--primary hotspot-bar__cta">Take spots to estimate ${icon.arrowRight}</a>
+          </div>
+        </div>
       </div>
     </section>
+
+    <!-- Organic arch transition into Deep Field -->
+    <div class="section-wave section-wave--to-deep" aria-hidden="true">
+      <svg viewBox="0 0 1440 72" preserveAspectRatio="none" focusable="false">
+        <path d="M0,48 C280,0 520,76 820,42 C1080,12 1280,6 1440,36 L1440,72 L0,72 Z" fill="currentColor" />
+      </svg>
+    </div>
 
     <!-- 4. How it works (Deep Field band) -->
     <section class="section process-section" id="how-it-works" aria-labelledby="process-title">
@@ -378,7 +470,7 @@ document.querySelector('#app').innerHTML = `
             <h2 class="section__title section__title--light" id="process-title">How it works</h2>
           </div>
           <p class="section__subtitle section__subtitle--light">
-            From your initial note to an agreed visit window, every step is straightforward and confirmed before work begins.
+            From your initial note to an agreed visit window, every step is straightforward and confirmed before a single cloth hits the counter.
           </p>
         </div>
 
@@ -395,7 +487,7 @@ document.querySelector('#app').innerHTML = `
         <div class="factors-bar">
           <div class="factors-bar__lead">
             <h3>What shapes an estimate</h3>
-            <p>Illustrative starting guidelines are replaced here with actual scope factors—no fixed prices until your space is reviewed.</p>
+            <p>No mystery math and no fixed online prices until your actual space, stubborn corners, and schedule are reviewed.</p>
           </div>
           <dl class="factors-bar__grid">
             ${estimateFactors.map(f => `
@@ -409,16 +501,23 @@ document.querySelector('#app').innerHTML = `
       </div>
     </section>
 
+    <!-- Organic arch transition back to warm linen -->
+    <div class="section-wave section-wave--from-deep" aria-hidden="true">
+      <svg viewBox="0 0 1440 72" preserveAspectRatio="none" focusable="false">
+        <path d="M0,18 C320,76 680,4 1020,44 C1220,66 1350,48 1440,24 L1440,72 L0,72 Z" fill="currentColor" />
+      </svg>
+    </div>
+
     <!-- 5. Operational standards -->
     <section class="section approach-section" id="approach" aria-labelledby="approach-title">
       <div class="container">
         <div class="section__header section__header--split">
           <div>
             <p class="eyebrow">Operational standards</p>
-            <h2 class="section__title" id="approach-title">What we pay attention to</h2>
+            <h2 class="section__title" id="approach-title">The boring stuff we’re obsessed with</h2>
           </div>
           <p class="section__subtitle">
-            Because this showcase is an illustrative portfolio concept, we highlight verifiable care standards instead of invented ratings or reviews.
+            Because this showcase is an illustrative portfolio concept, we skip fake 5-star reviews and share the unglamorous habits that actually make a space feel good.
           </p>
         </div>
 
@@ -441,7 +540,7 @@ document.querySelector('#app').innerHTML = `
           <p class="eyebrow">Step 04 · Estimate</p>
           <h2 class="section__title" id="estimate-title">Request an estimate</h2>
           <p class="estimate-aside__desc">
-            Share the essentials of your space. We review scope details first so your estimate reflects what actually needs care.
+            Tell us about the space (and any stubborn corners). We review scope details first so nothing catches you off guard.
           </p>
 
           <div class="route-summary" aria-live="polite">
@@ -458,6 +557,10 @@ document.querySelector('#app').innerHTML = `
               <div>
                 <dt>Cadence</dt>
                 <dd id="summaryFrequency">Not selected yet</dd>
+              </div>
+              <div id="summaryHotspotsRow" hidden>
+                <dt>Priority spots</dt>
+                <dd id="summaryHotspots">None picked</dd>
               </div>
             </dl>
           </div>
@@ -616,6 +719,7 @@ document.querySelector('#app').innerHTML = `
 
           <div class="form-group" id="fg-message">
             <label for="cf-message">Important notes &amp; priorities <span class="req-mark">*</span></label>
+            <p class="hotspot-message-note" id="hotspotMessageNote" hidden></p>
             <textarea
               id="cf-message"
               name="message"
@@ -882,17 +986,9 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
   })
 })
 
-/* ----- Reveal on scroll ----- */
-const revealObserver = new IntersectionObserver((entries) => {
-  entries.forEach(entry => {
-    if (entry.isIntersecting) {
-      entry.target.classList.add('reveal--visible')
-      revealObserver.unobserve(entry.target)
-    }
-  })
-}, { threshold: 0.1, rootMargin: '0px 0px -30px 0px' })
-
-document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el))
+/* ----- Interactive Hero wipe + GSAP choreography ----- */
+initHeroWipe()
+initChoreography()
 
 /* ----- Modals (Case Study, Privacy, Terms) ----- */
 function setupModal(modalEl, closeBtn, closeBtn2, openTriggers) {
@@ -992,10 +1088,84 @@ const phoneGroup = document.getElementById('fg-phone')
 const summarySpace = document.getElementById('summarySpace')
 const summaryService = document.getElementById('summaryService')
 const summaryFrequency = document.getElementById('summaryFrequency')
+const summaryHotspotsRow = document.getElementById('summaryHotspotsRow')
+const summaryHotspots = document.getElementById('summaryHotspots')
+const hotspotBar = document.getElementById('hotspotBar')
+const hotspotBarText = document.getElementById('hotspotBarText')
+const hotspotClearBtn = document.getElementById('hotspotClearBtn')
 const spaceStatus = document.getElementById('spaceStatus')
 const spaceContinueLink = document.getElementById('spaceContinueLink')
 
+const selectedHotspots = new Set()
 let highlightTimer = null
+
+function syncHotspotsUI() {
+  const list = Array.from(selectedHotspots)
+  document.querySelectorAll('.hotspot-chip').forEach((btn) => {
+    const active = selectedHotspots.has(btn.dataset.hotspot)
+    btn.classList.toggle('hotspot-chip--active', active)
+    btn.setAttribute('aria-pressed', String(active))
+  })
+
+  if (summaryHotspotsRow && summaryHotspots) {
+    summaryHotspotsRow.hidden = list.length === 0
+    summaryHotspots.textContent = list.length ? list.join(', ') : 'None picked'
+  }
+
+  if (hotspotBar && hotspotBarText) {
+    if (list.length === 0) {
+      hotspotBar.hidden = true
+    } else {
+      hotspotBar.hidden = false
+      const noun = list.length === 1 ? 'stubborn spot' : 'stubborn spots'
+      hotspotBarText.textContent = list.length >= 4
+        ? `Respect — ${list.length} ${noun} added to your estimate notes.`
+        : `Nice picks — ${list.length} ${noun} ready for your estimate notes.`
+    }
+  }
+
+  const messageHint = document.getElementById('hotspotMessageNote')
+  if (messageHint) {
+    if (list.length === 0) {
+      messageHint.hidden = true
+    } else {
+      messageHint.hidden = false
+      messageHint.textContent = `Travelling with your request: ${list.join(', ')}.`
+    }
+  }
+}
+
+document.querySelectorAll('.hotspot-chip').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const spot = btn.dataset.hotspot
+    if (!spot) return
+    if (selectedHotspots.has(spot)) {
+      selectedHotspots.delete(spot)
+    } else {
+      selectedHotspots.add(spot)
+      const parentPath = btn.dataset.hotspotPath
+      if (!serviceSelect.value && parentPath) {
+        const pathObj = servicePaths.find(p => p.title === parentPath)
+        if (pathObj) {
+          setFormSelection({
+            service: pathObj.title,
+            space: spaceSelect.value || pathObj.spaceHint,
+            frequency: frequencySelect.value || pathObj.defaultFrequency,
+          })
+        }
+      }
+    }
+    popElement(btn)
+    syncHotspotsUI()
+  })
+})
+
+if (hotspotClearBtn) {
+  hotspotClearBtn.addEventListener('click', () => {
+    selectedHotspots.clear()
+    syncHotspotsUI()
+  })
+}
 
 function updateSummary() {
   summarySpace.textContent = spaceSelect.value || 'Not selected yet'
@@ -1118,6 +1288,7 @@ document.querySelectorAll('.space-card').forEach(card => {
       service: nextService,
       frequency: nextFrequency,
     })
+    popElement(card)
   })
 })
 
@@ -1422,6 +1593,7 @@ form.addEventListener('submit', async (e) => {
   if (selectedSpace) contextParts.push(`Space: ${selectedSpace}`)
   if (selectedFrequency) contextParts.push(`Cadence: ${selectedFrequency}`)
   if (rawSize) contextParts.push(`Size: ${rawSize}`)
+  if (selectedHotspots.size > 0) contextParts.push(`Priority spots: ${Array.from(selectedHotspots).join(', ')}`)
   contextParts.push(`Preferred contact: ${pref}`)
 
   const payload = {
@@ -1436,6 +1608,8 @@ form.addEventListener('submit', async (e) => {
     await insertWithTimeout(payload, SUBMISSION_TIMEOUT_MS)
 
     form.reset()
+    selectedHotspots.clear()
+    syncHotspotsUI()
     if (sizeFieldEl) delete sizeFieldEl.dataset.autofilled
     prefSelect.value = 'Email'
     syncContactPreferenceUI()
