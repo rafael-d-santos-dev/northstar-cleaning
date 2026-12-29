@@ -1,18 +1,27 @@
 import './style.css'
 import './assistant.css'
-import { createClient } from '@supabase/supabase-js'
 import { initScopeHelper, initAssistant } from './assistant.js'
 import { brandLogoHtml, brandSymbolSvg } from './logo.js'
-import { initHeroWipe, initChoreography, popElement } from './motion.js'
-import heroWebp560 from './src/assets/images/hero_cleaning_detail_560.webp'
-import heroWebp896 from './src/assets/images/hero_cleaning_detail_896.webp'
-import heroJpg896 from './src/assets/images/hero_cleaning_detail_896.jpg'
+import { initHeroLiquidReveal, initChoreography, popElement } from './motion.js'
+import heroDeskCleanWebp from './src/assets/images/hero_oak_desk_clean.webp'
+import heroDeskCleanJpg from './src/assets/images/hero_oak_desk_clean_opt.jpg'
+import heroDeskDirtyWebp from './src/assets/images/hero_oak_desk_dirty.webp'
+import heroDeskDirtyJpg from './src/assets/images/hero_oak_desk_dirty_opt.jpg'
+import heroMobCleanWebp from './src/assets/images/hero_oak_tall_clean.webp'
+import heroMobCleanJpg from './src/assets/images/hero_oak_tall_clean_opt.jpg'
+import heroMobDirtyWebp from './src/assets/images/hero_oak_tall_dirty.webp'
+import heroMobDirtyJpg from './src/assets/images/hero_oak_tall_dirty_opt.jpg'
 import homeWebp480 from './src/assets/images/space_home_interior_480.webp'
 import homeWebp800 from './src/assets/images/space_home_interior_800.webp'
 import homeJpg800 from './src/assets/images/space_home_interior_800.jpg'
 import workplaceWebp480 from './src/assets/images/space_workplace_interior_480.webp'
 import workplaceWebp800 from './src/assets/images/space_workplace_interior_800.webp'
 import workplaceJpg800 from './src/assets/images/space_workplace_interior_800.jpg'
+import craftDetailWebp560 from './src/assets/images/hero_cleaning_detail_560.webp'
+import craftDetailWebp896 from './src/assets/images/hero_cleaning_detail_896.webp'
+import craftDetailJpg896 from './src/assets/images/hero_cleaning_detail_896.jpg'
+import woodGrainWebp800 from './src/assets/images/hero_wood_clean_800.webp'
+import woodGrainWebpFull from './src/assets/images/hero_wood_clean.webp'
 
 const PHONE_DISPLAY = '+1 (555) 123-4567'
 const EMAIL_DISPLAY = 'hello@northstarcleaning.com'
@@ -22,32 +31,36 @@ const SUBMISSION_TIMEOUT_MS = 15000
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
 
-let supabase = null
-let isLiveSupabase = false
+const isLiveSupabase = Boolean(supabaseUrl && supabaseAnonKey)
+let supabaseClientPromise = null
 
-if (supabaseUrl && supabaseAnonKey) {
-  try {
-    supabase = createClient(supabaseUrl, supabaseAnonKey)
-    isLiveSupabase = true
-  } catch (err) {
-    console.warn('[NorthStar Cleaning] Supabase initialization warning:', err)
-  }
+const inMemorySubmissions = []
+const demoSupabase = {
+  from: (table) => ({
+    insert: async (data) => {
+      const rows = Array.isArray(data) ? data : [data]
+      inMemorySubmissions.push(
+        ...rows.map(item => ({ ...item, id: Date.now(), created_at: new Date().toISOString() }))
+      )
+      console.info(`[NorthStar Cleaning (In-Memory Demo Store)] Saved to ${table}:`, rows)
+      return { data: rows, error: null }
+    },
+    select: async () => ({ data: inMemorySubmissions, error: null }),
+  }),
 }
 
-if (!supabase) {
-  const inMemorySubmissions = []
-  supabase = {
-    from: (table) => ({
-      insert: async (data) => {
-        const rows = Array.isArray(data) ? data : [data]
-        inMemorySubmissions.push(
-          ...rows.map(item => ({ ...item, id: Date.now(), created_at: new Date().toISOString() }))
-        )
-        console.info(`[NorthStar Cleaning (In-Memory Demo Store)] Saved to ${table}:`, rows)
-        return { data: rows, error: null }
-      },
-      select: async () => ({ data: inMemorySubmissions, error: null }),
-    }),
+async function getSupabaseClient() {
+  if (!isLiveSupabase) return demoSupabase
+  if (!supabaseClientPromise) {
+    supabaseClientPromise = import('@supabase/supabase-js').then(({ createClient }) =>
+      createClient(supabaseUrl, supabaseAnonKey)
+    )
+  }
+  try {
+    return await supabaseClientPromise
+  } catch (err) {
+    supabaseClientPromise = null
+    throw err
   }
 }
 
@@ -68,7 +81,7 @@ const spaces = [
   {
     id: 'Home',
     label: 'Home',
-    subtitle: 'Sunday resets, pet hair, and the kitchen after taco night.',
+    subtitle: 'Living rooms, oiled oak tables, kitchens, and quiet weekly resets.',
     defaultFrequency: 'Bi-weekly',
     recommendedPath: 'Recurring care',
     webpSrcset: `${homeWebp480} 480w, ${homeWebp800} 800w`,
@@ -79,7 +92,7 @@ const spaces = [
   {
     id: 'Workplace',
     label: 'Workplace',
-    subtitle: 'Offices, studios, and the mystery mugs by the sink.',
+    subtitle: 'Studios, timber desks, meeting rooms, and shared kitchens kept crisp.',
     defaultFrequency: 'Weekly',
     recommendedPath: 'Workplace rhythm',
     webpSrcset: `${workplaceWebp480} 480w, ${workplaceWebp800} 800w`,
@@ -188,13 +201,13 @@ const careStandards = [
 ]
 
 const marqueeItems = [
-  'Less dusting',
-  'More living',
+  'Natural surface care',
   'Written scope',
   'Zero surprise fees',
-  'Fresh floors',
-  'Happy Sundays',
-  'Calm workplaces',
+  'Oiled timber safe',
+  'Quiet arrivals',
+  'Homes & workplaces',
+  'Fresh rooms',
 ]
 
 document.querySelector('#app').innerHTML = `
@@ -213,107 +226,117 @@ document.querySelector('#app').innerHTML = `
       </nav>
       <div class="nav-cta">
         <a href="#estimate" class="btn btn--primary btn--nav">Request an estimate</a>
-        <button class="nav-toggle" id="navToggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="navLinks">
-          <span></span><span></span><span></span>
+        <button class="nav-toggle" id="navToggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileDrawer">
+          <span class="nav-toggle__label" aria-hidden="true">Menu</span>
+          <span class="nav-toggle__bars" aria-hidden="true">
+            <span class="nav-toggle__bar nav-toggle__bar--top"></span>
+            <span class="nav-toggle__bar nav-toggle__bar--bottom"></span>
+          </span>
         </button>
       </div>
     </div>
+    <span class="navbar__progress" id="navProgress" aria-hidden="true"></span>
   </header>
 
+  <div class="mobile-drawer" id="mobileDrawer" role="dialog" aria-modal="true" aria-label="Site navigation" aria-hidden="true">
+    <div class="mobile-drawer__backdrop" aria-hidden="true">
+      <img
+        src="${woodGrainWebp800}"
+        class="mobile-drawer__grain"
+        alt=""
+        loading="lazy"
+        decoding="async"
+        referrerPolicy="no-referrer"
+      />
+      <div class="mobile-drawer__vignette"></div>
+    </div>
+    <div class="mobile-drawer__inner">
+      <p class="mobile-drawer__eyebrow">Navigate</p>
+      <nav aria-label="Mobile navigation" class="mobile-drawer__nav">
+        <a href="#space-choice" class="mobile-drawer__link" style="--i:0" tabindex="-1">
+          <span class="mobile-drawer__num">01</span>
+          <span class="mobile-drawer__text">Choose space</span>
+          <span class="mobile-drawer__arrow" aria-hidden="true">${icon.arrowRight}</span>
+        </a>
+        <a href="#services" class="mobile-drawer__link" style="--i:1" tabindex="-1">
+          <span class="mobile-drawer__num">02</span>
+          <span class="mobile-drawer__text">Care paths</span>
+          <span class="mobile-drawer__arrow" aria-hidden="true">${icon.arrowRight}</span>
+        </a>
+        <a href="#how-it-works" class="mobile-drawer__link" style="--i:2" tabindex="-1">
+          <span class="mobile-drawer__num">03</span>
+          <span class="mobile-drawer__text">How it works</span>
+          <span class="mobile-drawer__arrow" aria-hidden="true">${icon.arrowRight}</span>
+        </a>
+        <a href="#approach" class="mobile-drawer__link" style="--i:3" tabindex="-1">
+          <span class="mobile-drawer__num">04</span>
+          <span class="mobile-drawer__text">Our approach</span>
+          <span class="mobile-drawer__arrow" aria-hidden="true">${icon.arrowRight}</span>
+        </a>
+      </nav>
+      <div class="mobile-drawer__footer">
+        <a href="#estimate" class="btn mobile-drawer__cta" tabindex="-1">
+          <span>Request an estimate</span>
+          ${icon.arrowRight}
+        </a>
+        <p class="mobile-drawer__meta">NorthStar Cleaning · Homes &amp; workplaces</p>
+      </div>
+    </div>
+  </div>
+
   <main id="main-content">
-    <!-- 1. Hero: immediate orientation -->
+    <!-- 1. Hero: carved golden oak wood table with liquid cursor reveal -->
     <section class="hero" id="home">
-      <div class="container hero__grid">
-        <div class="hero__content">
-          <p class="eyebrow">Residential + Commercial cleaning</p>
-          <h1 class="hero__title">A cleaner space, with a clearer next step.</h1>
-          <p class="hero__desc">
-            Calm, thorough cleaning for homes and workplaces—without the checklist guesswork or endless quoting ping-pong. Pick your space, tap your stubborn spots, and get a clear next step.
-          </p>
-          <div class="hero__actions">
-            <a href="#estimate" class="btn btn--primary">Request an estimate</a>
-            <a href="#how-it-works" class="btn-text">See how it works ${icon.arrowRight}</a>
-          </div>
-          <ol class="route-strip" aria-label="Decision route">
-            <li><span class="route-strip__num">01</span> Space</li>
-            <li aria-hidden="true" class="route-strip__sep"></li>
-            <li><span class="route-strip__num">02</span> Care path</li>
-            <li aria-hidden="true" class="route-strip__sep"></li>
-            <li><span class="route-strip__num">03</span> Tailored estimate</li>
-          </ol>
-        </div>
+      <div class="hero__stage" id="heroFrame">
+        <picture class="hero__wood-clean">
+          <source media="(orientation: portrait)" type="image/webp" srcset="${heroMobCleanWebp}" />
+          <source media="(orientation: portrait)" type="image/jpeg" srcset="${heroMobCleanJpg}" />
+          <source type="image/webp" srcset="${heroDeskCleanWebp}" />
+          <img
+            src="${heroDeskCleanJpg}"
+            width="1376"
+            height="768"
+            alt="Golden oak wooden table with the words Clean starts here deeply carved and stained black into the wood"
+            fetchpriority="high"
+            decoding="async"
+            referrerPolicy="no-referrer"
+          />
+        </picture>
 
-        <div class="hero__media">
-          <div class="media-frame hero__frame" id="heroFrame" style="--wipe-pos: 58%">
-            <picture>
-              <source
-                type="image/webp"
-                srcset="${heroWebp560} 560w, ${heroWebp896} 896w"
-                sizes="(max-width: 1020px) calc(100vw - 2rem), 560px"
-              />
-              <img
-                src="${heroJpg896}"
-                width="896"
-                height="1200"
-                alt="Gloved hands resting a folded natural linen cloth on a stone kitchen countertop in morning window light"
-                fetchpriority="high"
-                decoding="async"
-                referrerPolicy="no-referrer"
-              />
-            </picture>
-            <div class="hero__mist" aria-hidden="true"></div>
-            <div class="hero__squeegee" aria-hidden="true">
-              <span class="hero__squeegee-handle">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/><polyline points="9 18 3 12 9 6" opacity="0"/></svg>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
-              </span>
-            </div>
-            <div class="media-frame__fallback" aria-hidden="true">
-              ${brandSymbolSvg({ decorative: true })}
-              <span>NorthStar Cleaning</span>
-            </div>
-            <div class="hero__mark" aria-hidden="true">
-              ${brandSymbolSvg({ decorative: true })}
-            </div>
-            <div class="hero__wipe-status" id="heroWipeStatus" aria-live="polite">Slide to wipe</div>
-            <input
-              type="range"
-              id="heroWipeRange"
-              class="hero__wipe-range"
-              min="0"
-              max="100"
-              value="58"
-              aria-label="Drag to wipe morning mist off the hero photo"
-            />
-          </div>
+        <canvas
+          id="heroLiquidCanvas"
+          class="hero__liquid-canvas"
+          aria-hidden="true"
+        ></canvas>
 
-          <div class="stamp-badge" aria-hidden="true">
-            <svg viewBox="0 0 120 120" width="96" height="96" class="stamp-badge__ring">
-              <defs>
-                <path id="stampCirclePath" d="M 60,60 m -44,0 a 44,44 0 1,1 88,0 a 44,44 0 1,1 -88,0" />
-              </defs>
-              <text fill="currentColor" font-size="9.5" font-weight="700" letter-spacing="2.3">
-                <textPath href="#stampCirclePath" startOffset="0%">CLEAR SCOPE · NO GUESSWORK · DEMO · </textPath>
-              </text>
-            </svg>
-            <span class="stamp-badge__center">${brandSymbolSvg({ decorative: true })}</span>
-          </div>
+        <div class="hero__scrim" aria-hidden="true"></div>
+      </div>
 
-          <div class="hero__wipe-bar">
-            <p class="hero__caption">Go ahead, wipe the countertop · Illustrative portfolio concept</p>
-            <button type="button" class="hero__wipe-toggle" id="heroWipeToggle">Wipe clean</button>
+      <div class="hero__actions-bar">
+        <div class="container hero__overlay">
+          <h1 class="sr-only">Clean starts here.</h1>
+
+          <div class="hero__footer-row">
+            <div class="hero__actions">
+              <a href="#estimate" class="btn hero__btn-primary">Request an estimate</a>
+              <a href="#how-it-works" class="btn-text hero__btn-link">See how it works ${icon.arrowRight}</a>
+            </div>
+            <p class="hero__hint" id="heroHint" aria-hidden="true">
+              <span class="hero__hint-pointer">Move cursor to clean</span>
+              <span class="hero__hint-touch">Swipe to clean</span>
+            </p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Slanted marquee ribbon -->
+    <!-- Flush architectural ticker ribbon -->
     <div class="marquee-band" aria-hidden="true">
       <div class="marquee-band__inner">
         <div class="marquee-band__track">
           ${[...marqueeItems, ...marqueeItems, ...marqueeItems].map(item => `
             <span class="marquee-band__item">${item}</span>
-            <span class="marquee-band__dot">✦</span>
+            <span class="marquee-band__dot">·</span>
           `).join('')}
         </div>
       </div>
@@ -324,11 +347,11 @@ document.querySelector('#app').innerHTML = `
       <div class="container">
         <div class="section__header section__header--split">
           <div>
-            <p class="eyebrow">Step 01 · Orientation</p>
-            <h2 class="section__title" id="space-title">What are we rescuing today?</h2>
+            <p class="eyebrow">Step 01 · Choose space</p>
+            <h2 class="section__title" id="space-title">Start with your space</h2>
           </div>
           <p class="section__subtitle">
-            Start with the type of space. Your choice highlights the matching care path and updates the estimate request below (zero pop quizzes—just one optional shortcut).
+            Every surface asks for a different hand. Select Home or Workplace to highlight the fitting care path and pre-fill your estimate summary below.
           </p>
         </div>
 
@@ -357,7 +380,7 @@ document.querySelector('#app').innerHTML = `
                     referrerPolicy="no-referrer"
                   />
                 </picture>
-                <span class="space-card__stamp" aria-hidden="true">Picked!</span>
+                <span class="space-card__stamp" aria-hidden="true">Selected</span>
                 <div class="media-frame__fallback" aria-hidden="true">
                   ${s.icon}
                   <span>${s.label}</span>
@@ -389,11 +412,11 @@ document.querySelector('#app').innerHTML = `
       <div class="container">
         <div class="section__header section__header--split">
           <div>
-            <p class="eyebrow">Step 02 · Cleaning paths</p>
-            <h2 class="section__title" id="services-title">Pick your starting path</h2>
+            <p class="eyebrow">Step 02 · Care paths</p>
+            <h2 class="section__title" id="services-title">Built around real scope</h2>
           </div>
           <p class="section__subtitle">
-            Skip the cookie-cutter tiers. Choose a care rhythm below and tap any stubborn spots you want us to prioritize—we’ll pack them right into your estimate.
+            No preset packages or guesswork. Pick the rhythm that fits your rooms and mark the stubborn spots that need extra attention.
           </p>
         </div>
 
@@ -454,16 +477,24 @@ document.querySelector('#app').innerHTML = `
       </div>
     </section>
 
-    <!-- Organic arch transition into Deep Field -->
-    <div class="section-wave section-wave--to-deep" aria-hidden="true">
-      <svg viewBox="0 0 1440 72" preserveAspectRatio="none" focusable="false">
-        <path d="M0,48 C280,0 520,76 820,42 C1080,12 1280,6 1440,36 L1440,72 L0,72 Z" fill="currentColor" />
-      </svg>
-    </div>
-
-    <!-- 4. How it works (Deep Field band) -->
+    <!-- 4. How it works (Charred walnut grain workbench band echoing the Hero) -->
     <section class="section process-section" id="how-it-works" aria-labelledby="process-title">
-      <div class="container">
+      <div class="process-section__backdrop" aria-hidden="true">
+        <picture>
+          <source media="(max-width: 720px)" type="image/webp" srcset="${woodGrainWebp800}" />
+          <source type="image/webp" srcset="${woodGrainWebpFull}" />
+          <img
+            src="${woodGrainWebp800}"
+            class="process-section__grain"
+            alt=""
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+          />
+        </picture>
+        <div class="process-section__vignette"></div>
+      </div>
+      <div class="container process-section__content">
         <div class="section__header section__header--split">
           <div>
             <p class="eyebrow eyebrow--light">Step 03 · Process</p>
@@ -501,32 +532,46 @@ document.querySelector('#app').innerHTML = `
       </div>
     </section>
 
-    <!-- Organic arch transition back to warm linen -->
-    <div class="section-wave section-wave--from-deep" aria-hidden="true">
-      <svg viewBox="0 0 1440 72" preserveAspectRatio="none" focusable="false">
-        <path d="M0,18 C320,76 680,4 1020,44 C1220,66 1350,48 1440,24 L1440,72 L0,72 Z" fill="currentColor" />
-      </svg>
-    </div>
-
-    <!-- 5. Operational standards -->
+    <!-- 5. Operational standards: asymmetric editorial split with sunlit linen craft plate -->
     <section class="section approach-section" id="approach" aria-labelledby="approach-title">
-      <div class="container">
-        <div class="section__header section__header--split">
-          <div>
-            <p class="eyebrow">Operational standards</p>
-            <h2 class="section__title" id="approach-title">The boring stuff we’re obsessed with</h2>
-          </div>
-          <p class="section__subtitle">
-            Because this showcase is an illustrative portfolio concept, we skip fake 5-star reviews and share the unglamorous habits that actually make a space feel good.
+      <div class="container approach-split">
+        <div class="approach-aside">
+          <p class="eyebrow">Operational standards</p>
+          <h2 class="section__title" id="approach-title">Care down to the grain</h2>
+          <p class="section__subtitle approach-aside__desc">
+            No invented ratings or borrowed badges. Just the disciplined habits that protect natural timber, stone counters, and quiet rooms visit after visit.
           </p>
+          <figure class="approach-plate media-frame">
+            <picture>
+              <source
+                type="image/webp"
+                srcset="${craftDetailWebp560} 560w, ${craftDetailWebp896} 896w"
+                sizes="(max-width: 1020px) calc(100vw - 2rem), 460px"
+              />
+              <img
+                src="${craftDetailJpg896}"
+                width="896"
+                height="1200"
+                alt="Hands wearing cotton gloves wiping a sunlit stone counter beside a warm golden oak window frame"
+                loading="lazy"
+                decoding="async"
+                referrerPolicy="no-referrer"
+              />
+            </picture>
+            <div class="media-frame__fallback" aria-hidden="true">
+              <span>Gentle surface care</span>
+            </div>
+          </figure>
         </div>
 
-        <div class="standards-grid">
+        <div class="standards-ledger">
           ${careStandards.map((item, idx) => `
             <article class="standard-item reveal" style="transition-delay:${idx * 60}ms">
               <span class="standard-item__num">${item.num}</span>
-              <h3 class="standard-item__title">${item.title}</h3>
-              <p class="standard-item__desc">${item.desc}</p>
+              <div class="standard-item__body">
+                <h3 class="standard-item__title">${item.title}</h3>
+                <p class="standard-item__desc">${item.desc}</p>
+              </div>
             </article>
           `).join('')}
         </div>
@@ -918,54 +963,96 @@ document.querySelectorAll('.media-frame img').forEach(img => {
   })
 })
 
-/* ----- Navbar scroll + mobile toggle ----- */
+/* ----- Navbar scroll + mobile drawer ----- */
 const navbar = document.getElementById('navbar')
 const navToggle = document.getElementById('navToggle')
-const navLinks = document.getElementById('navLinks')
+const navToggleLabel = navToggle?.querySelector('.nav-toggle__label')
+const mobileDrawer = document.getElementById('mobileDrawer')
+const drawerLinks = mobileDrawer ? Array.from(mobileDrawer.querySelectorAll('a')) : []
 
 window.addEventListener('scroll', () => {
-  navbar.classList.toggle('navbar--scrolled', window.scrollY > 16)
+  navbar.classList.toggle('navbar--scrolled', window.scrollY > 40)
 }, { passive: true })
 
 let assistantCtrl = null
 let scopeHelperCtrl = null
 let syncMobileSticky = () => {}
 
+function isMobileNavOpen() {
+  return Boolean(mobileDrawer?.classList.contains('mobile-drawer--open'))
+}
+
+function setDrawerFocusable(open) {
+  drawerLinks.forEach(link => {
+    link.tabIndex = open ? 0 : -1
+  })
+}
+
 function closeMobileNav({ restoreFocus = false } = {}) {
+  if (!mobileDrawer) return
   navToggle.classList.remove('nav-toggle--open')
-  navLinks.classList.remove('nav-links--open')
+  mobileDrawer.classList.remove('mobile-drawer--open')
+  mobileDrawer.setAttribute('aria-hidden', 'true')
+  navbar.classList.remove('navbar--menu-open')
   navToggle.setAttribute('aria-expanded', 'false')
+  navToggle.setAttribute('aria-label', 'Open navigation menu')
+  if (navToggleLabel) navToggleLabel.textContent = 'Menu'
+  setDrawerFocusable(false)
   syncMobileSticky()
   if (restoreFocus) navToggle.focus()
 }
 
-navToggle.addEventListener('click', () => {
-  const isOpen = navLinks.classList.toggle('nav-links--open')
-  navToggle.classList.toggle('nav-toggle--open', isOpen)
-  navToggle.setAttribute('aria-expanded', String(isOpen))
-  if (isOpen && assistantCtrl?.isOpen()) {
+function openMobileNav() {
+  if (!mobileDrawer) return
+  mobileDrawer.classList.add('mobile-drawer--open')
+  mobileDrawer.setAttribute('aria-hidden', 'false')
+  navbar.classList.add('navbar--menu-open')
+  navToggle.classList.add('nav-toggle--open')
+  navToggle.setAttribute('aria-expanded', 'true')
+  navToggle.setAttribute('aria-label', 'Close navigation menu')
+  if (navToggleLabel) navToggleLabel.textContent = 'Close'
+  setDrawerFocusable(true)
+  if (assistantCtrl?.isOpen()) {
     assistantCtrl.close({ restoreFocus: false })
   }
   syncMobileSticky()
-})
+}
 
-navLinks.querySelectorAll('a').forEach(link => {
-  link.addEventListener('click', () => closeMobileNav())
-})
-
-document.addEventListener('click', (e) => {
-  if (
-    navLinks.classList.contains('nav-links--open') &&
-    !navLinks.contains(e.target) &&
-    !navToggle.contains(e.target)
-  ) {
+navToggle.addEventListener('click', () => {
+  if (isMobileNavOpen()) {
     closeMobileNav()
+  } else {
+    openMobileNav()
   }
 })
 
+drawerLinks.forEach(link => {
+  link.addEventListener('click', () => closeMobileNav())
+})
+
+window.addEventListener('resize', () => {
+  if (window.innerWidth > 720 && isMobileNavOpen()) {
+    closeMobileNav()
+  }
+}, { passive: true })
+
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && navLinks.classList.contains('nav-links--open')) {
+  if (!isMobileNavOpen()) return
+  if (e.key === 'Escape') {
     closeMobileNav({ restoreFocus: true })
+    return
+  }
+  if (e.key === 'Tab') {
+    const cycle = [navToggle, ...drawerLinks]
+    const first = cycle[0]
+    const last = cycle[cycle.length - 1]
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault()
+      last.focus()
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault()
+      first.focus()
+    }
   }
 })
 
@@ -987,7 +1074,12 @@ document.querySelectorAll('a[href^="#"]').forEach(link => {
 })
 
 /* ----- Interactive Hero wipe + GSAP choreography ----- */
-initHeroWipe()
+initHeroLiquidReveal({
+  dirtyLandscapeSrc: heroDeskDirtyWebp,
+  dirtyLandscapeFallback: heroDeskDirtyJpg,
+  dirtyPortraitSrc: heroMobDirtyWebp,
+  dirtyPortraitFallback: heroMobDirtyJpg,
+})
 initChoreography()
 
 /* ----- Modals (Case Study, Privacy, Terms) ----- */
@@ -995,7 +1087,7 @@ function setupModal(modalEl, closeBtn, closeBtn2, openTriggers) {
   let lastFocus = null
   function open(e) {
     if (e) e.preventDefault()
-    if (navLinks.classList.contains('nav-links--open')) closeMobileNav()
+    if (isMobileNavOpen()) closeMobileNav()
     if (assistantCtrl?.isOpen()) assistantCtrl.close({ restoreFocus: false })
     lastFocus = document.activeElement
     modalEl.classList.add('modal-backdrop--open')
@@ -1351,7 +1443,7 @@ assistantCtrl = initAssistant({
   brandMarkHtml: brandSymbolSvg({ decorative: true }),
   icon,
   onToggle: (isOpen) => {
-    if (isOpen && navLinks.classList.contains('nav-links--open')) {
+    if (isOpen && isMobileNavOpen()) {
       closeMobileNav()
     }
     syncMobileSticky()
@@ -1501,12 +1593,13 @@ async function insertWithTimeout(payload, timeoutMs = SUBMISSION_TIMEOUT_MS) {
     }, timeoutMs)
   })
 
-  let query = supabase.from('contact_submissions').insert(payload)
-  if (query && typeof query.abortSignal === 'function') {
-    query = query.abortSignal(controller.signal)
-  }
-
   try {
+    const client = await Promise.race([getSupabaseClient(), abortPromise])
+    let query = client.from('contact_submissions').insert(payload)
+    if (query && typeof query.abortSignal === 'function') {
+      query = query.abortSignal(controller.signal)
+    }
+
     const result = await Promise.race([Promise.resolve(query), abortPromise])
     if (!result || result.error) {
       throw new Error(result?.error?.message || 'Storage confirmation failed.')
@@ -1655,7 +1748,7 @@ let formInputFocused = false
 syncMobileSticky = function () {
   if (!mobileStickyCta || !mobileStickyLink) return
   const anyModalOpen = allModals.some(m => m.classList.contains('modal-backdrop--open'))
-  const navOpen = navLinks.classList.contains('nav-links--open')
+  const navOpen = isMobileNavOpen()
   const advisorOpen = Boolean(assistantCtrl?.isOpen())
   const shouldShow =
     pastHero &&

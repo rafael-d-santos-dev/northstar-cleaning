@@ -4,109 +4,407 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 gsap.registerPlugin(ScrollTrigger)
 
 /**
- * Initializes the interactive Hero squeegee wipe-to-reveal overlay.
- * Keeps the hero image crisp and legible at load (58% wiped) while letting
- * visitors drag, slide, or tap to polish the entire frame.
+ * Liquid cursor reveal over the dirty walnut wood hero surface.
+ * Performance-tuned for desktop & mobile:
+ *  - Picks responsive WebP texture (800w on narrow viewports, 1376w on desktop) with JPEG fallback
+ *  - Caches the cover-cropped dirty wood layer on an offscreen canvas at resize
+ *  - Coalesces high-frequency pointermove events into a single requestAnimationFrame pass
+ *  - Caps internal canvas DPR on wide desktop screens to keep 60fps compositing smooth
  */
-export function initHeroWipe() {
+export function initHeroLiquidReveal({
+  dirtyLandscapeSrc,
+  dirtyLandscapeFallback,
+  dirtyPortraitSrc,
+  dirtyPortraitFallback,
+} = {}) {
   const frame = document.getElementById('heroFrame')
-  const range = document.getElementById('heroWipeRange')
-  const toggleBtn = document.getElementById('heroWipeToggle')
-  const badge = document.getElementById('heroWipeStatus')
-  if (!frame || !range) return
+  const canvas = document.getElementById('heroLiquidCanvas')
+  const hint = document.getElementById('heroHint')
+  if (!frame || !canvas || (!dirtyLandscapeSrc && !dirtyPortraitSrc)) return
 
-  let hasSparkled = false
-  let sparkTimer = null
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (prefersReduced) {
+    canvas.hidden = true
+    if (hint) hint.hidden = true
+    return
+  }
 
-  function setWipe(value, { fromUser = false } = {}) {
-    const clamped = Math.max(0, Math.min(100, Math.round(Number(value))))
-    frame.style.setProperty('--wipe-pos', `${clamped}%`)
-    range.value = String(clamped)
-    range.setAttribute('aria-valuetext', clamped >= 98 ? 'Fully wiped clean' : `${clamped}% wiped clean`)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) {
+    canvas.hidden = true
+    if (hint) hint.hidden = true
+    return
+  }
 
-    const isClean = clamped >= 98
-    frame.classList.toggle('hero__frame--clean', isClean)
+  const maskCanvas = document.createElement('canvas')
+  const maskCtx = maskCanvas.getContext('2d')
+  const dirtyLayerCanvas = document.createElement('canvas')
+  const dirtyLayerCtx = dirtyLayerCanvas.getContext('2d')
+  if (!maskCtx || !dirtyLayerCtx) {
+    canvas.hidden = true
+    if (hint) hint.hidden = true
+    return
+  }
 
-    if (toggleBtn) {
-      toggleBtn.textContent = isClean ? 'Mist it again' : 'Wipe clean'
+  const dirtyImg = new Image()
+  dirtyImg.decoding = 'async'
+  dirtyImg.referrerPolicy = 'no-referrer'
+  if ('fetchPriority' in dirtyImg) dirtyImg.fetchPriority = 'high'
+
+  let width = 0
+  let height = 0
+  let dpr = 1
+  let imgReady = false
+  let triedFallback = false
+  let rafId = null
+  let lastPoint = null
+  let lastMoveTime = 0
+  let pendingPoints = []
+  let activeRipples = []
+  let ambientPhase = 0
+  let demoRunning = false
+  let demoStart = 0
+  let userWipeDistance = 0
+  let prevUserPoint = null
+  let hintHidden = false
+
+  function trackUserHint(x, y) {
+    if (hintHidden || !hint) return
+    if (prevUserPoint) {
+      userWipeDistance += Math.hypot(x - prevUserPoint.x, y - prevUserPoint.y)
     }
-
-    if (badge) {
-      if (isClean) {
-        badge.textContent = 'Sparkling!'
-        if (fromUser && !hasSparkled) {
-          hasSparkled = true
-          frame.classList.add('hero__frame--sparkle')
-          if (sparkTimer) clearTimeout(sparkTimer)
-          sparkTimer = setTimeout(() => frame.classList.remove('hero__frame--sparkle'), 700)
-        }
-      } else {
-        hasSparkled = false
-        badge.textContent = clamped <= 8 ? 'Ready for a wipe' : 'Slide to wipe'
-      }
+    prevUserPoint = { x, y }
+    if (userWipeDistance >= 120) {
+      hintHidden = true
+      hint.classList.add('hero__hint--hidden')
     }
   }
 
-  range.addEventListener('input', () => setWipe(range.value, { fromUser: true }))
+  function rebuildDirtyLayer() {
+    if (!imgReady || width <= 0 || height <= 0) return
+    dirtyLayerCanvas.width = canvas.width
+    dirtyLayerCanvas.height = canvas.height
+    dirtyLayerCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    dirtyLayerCtx.clearRect(0, 0, width, height)
 
-  if (toggleBtn) {
-    toggleBtn.addEventListener('click', () => {
-      const current = Number(range.value)
-      const target = current >= 98 ? 38 : 100
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const imgRatio = dirtyImg.naturalWidth / dirtyImg.naturalHeight
+    const canvasRatio = width / height
+    let sx = 0
+    let sy = 0
+    let sw = dirtyImg.naturalWidth
+    let sh = dirtyImg.naturalHeight
 
-      if (reduceMotion) {
-        setWipe(target, { fromUser: true })
-        return
-      }
-
-      const proxy = { val: current }
-      gsap.to(proxy, {
-        val: target,
-        duration: 0.55,
-        ease: 'power2.out',
-        onUpdate: () => setWipe(proxy.val, { fromUser: true }),
-      })
-    })
+    if (imgRatio > canvasRatio) {
+      sw = dirtyImg.naturalHeight * canvasRatio
+      sx = (dirtyImg.naturalWidth - sw) * 0.5
+    } else {
+      sh = dirtyImg.naturalWidth / canvasRatio
+      sy = (dirtyImg.naturalHeight - sh) * 0.5
+    }
+    dirtyLayerCtx.drawImage(dirtyImg, sx, sy, sw, sh, 0, 0, width, height)
   }
 
-  // Direct horizontal drag across the hero frame (preserves vertical page scroll)
-  let dragging = false
-  let pointerId = null
-
-  function updateFromClientX(clientX) {
+  function resize() {
     const rect = frame.getBoundingClientRect()
-    if (!rect.width) return
-    const pct = ((clientX - rect.left) / rect.width) * 100
-    setWipe(pct, { fromUser: true })
+    const nextW = Math.max(1, Math.round(rect.width))
+    const nextH = Math.max(1, Math.round(rect.height))
+    if (nextW === width && nextH === height) return
+
+    const prevMask = document.createElement('canvas')
+    const hadMask = width > 0 && height > 0
+    if (hadMask) {
+      prevMask.width = maskCanvas.width
+      prevMask.height = maskCanvas.height
+      prevMask.getContext('2d')?.drawImage(maskCanvas, 0, 0)
+    }
+
+    width = nextW
+    height = nextH
+    // Cap DPR at 1 on large desktop viewports to drastically reduce GPU/CPU fill cost
+    dpr = width >= 1280 ? 1 : Math.min(window.devicePixelRatio || 1, 1.25)
+
+    canvas.width = Math.round(width * dpr)
+    canvas.height = Math.round(height * dpr)
+    canvas.style.width = `${width}px`
+    canvas.style.height = `${height}px`
+
+    maskCanvas.width = canvas.width
+    maskCanvas.height = canvas.height
+    maskCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+    if (hadMask) {
+      maskCtx.drawImage(prevMask, 0, 0, width, height)
+    }
+
+    if (imgReady) {
+      rebuildDirtyLayer()
+      render()
+    }
   }
 
-  frame.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button') || e.target === range) return
-    if (e.button !== 0 && e.pointerType === 'mouse') return
-    dragging = true
-    pointerId = e.pointerId
-    frame.setPointerCapture?.(e.pointerId)
-    frame.classList.add('hero__frame--dragging')
-    updateFromClientX(e.clientX)
-  })
+  function stampLiquidBlob(x, y, baseRadius, vx = 0, vy = 0) {
+    ambientPhase += 0.37
+    const speed = Math.min(Math.hypot(vx, vy), 42)
+    const radius = baseRadius + speed * 0.68
+
+    maskCtx.save()
+    maskCtx.translate(x, y)
+
+    const angle = speed > 1 ? Math.atan2(vy, vx) : ambientPhase * 0.5
+    const stretch = 1 + Math.min(speed / 58, 0.38)
+    maskCtx.rotate(angle)
+    maskCtx.scale(stretch, 1 / Math.sqrt(stretch))
+
+    const grad = maskCtx.createRadialGradient(0, 0, radius * 0.12, 0, 0, radius)
+    grad.addColorStop(0, 'rgba(255,255,255,1)')
+    grad.addColorStop(0.62, 'rgba(255,255,255,0.96)')
+    grad.addColorStop(0.84, 'rgba(255,255,255,0.52)')
+    grad.addColorStop(1, 'rgba(255,255,255,0)')
+    maskCtx.fillStyle = grad
+    maskCtx.beginPath()
+    maskCtx.arc(0, 0, radius, 0, Math.PI * 2)
+    maskCtx.fill()
+
+    const lobes = 3
+    for (let i = 0; i < lobes; i++) {
+      const a = ambientPhase + i * ((Math.PI * 2) / lobes) + Math.sin(ambientPhase * 1.4 + i) * 0.55
+      const dist = radius * (0.34 + 0.18 * Math.sin(ambientPhase * 2.1 + i * 2.3))
+      const lr = radius * (0.42 + 0.14 * Math.cos(ambientPhase * 1.7 + i))
+      const lx = Math.cos(a) * dist
+      const ly = Math.sin(a) * dist
+      const lGrad = maskCtx.createRadialGradient(lx, ly, lr * 0.08, lx, ly, lr)
+      lGrad.addColorStop(0, 'rgba(255,255,255,0.95)')
+      lGrad.addColorStop(0.65, 'rgba(255,255,255,0.48)')
+      lGrad.addColorStop(1, 'rgba(255,255,255,0)')
+      maskCtx.fillStyle = lGrad
+      maskCtx.beginPath()
+      maskCtx.arc(lx, ly, lr, 0, Math.PI * 2)
+      maskCtx.fill()
+    }
+
+    maskCtx.restore()
+  }
+
+  function applyFluidPoint(x, y, isTouch) {
+    const now = performance.now()
+    const baseRadius = Math.max(46, Math.min(width * 0.068, isTouch ? 68 : 88))
+
+    if (!lastPoint || now - lastMoveTime > 160) {
+      stampLiquidBlob(x, y, baseRadius)
+      if (activeRipples.length < 18) {
+        activeRipples.push({ x, y, r: baseRadius * 0.45, maxR: baseRadius * 1.38, life: 1 })
+      }
+      lastPoint = { x, y }
+      lastMoveTime = now
+      return
+    }
+
+    const dx = x - lastPoint.x
+    const dy = y - lastPoint.y
+    const dist = Math.hypot(dx, dy)
+    if (dist < 2) return
+
+    const step = Math.max(10, baseRadius * 0.25)
+    const steps = Math.min(Math.ceil(dist / step), 14)
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps
+      stampLiquidBlob(lastPoint.x + dx * t, lastPoint.y + dy * t, baseRadius, dx / steps, dy / steps)
+    }
+
+    if (activeRipples.length < 18) {
+      activeRipples.push({ x, y, r: baseRadius * 0.55, maxR: baseRadius * 1.48, life: 1 })
+    }
+
+    lastPoint = { x, y }
+    lastMoveTime = now
+  }
+
+  function render() {
+    if (!imgReady || width <= 0 || height <= 0) return
+
+    ctx.clearRect(0, 0, width, height)
+
+    // 1. Copy pre-cropped dirty wood layer (fast GPU blit)
+    ctx.globalCompositeOperation = 'source-over'
+    ctx.drawImage(dirtyLayerCanvas, 0, 0, width, height)
+
+    // 2. Carve away dirt along the organic fluid mask
+    ctx.globalCompositeOperation = 'destination-out'
+    ctx.drawImage(maskCanvas, 0, 0, width, height)
+
+    // 3. Delicate wet-sheen ripples along the freshest strokes
+    ctx.globalCompositeOperation = 'source-over'
+    for (let i = 0; i < activeRipples.length; i++) {
+      const rp = activeRipples[i]
+      const alpha = rp.life * rp.life * 0.26
+      if (alpha <= 0.008) continue
+      ctx.save()
+      ctx.strokeStyle = `rgba(244, 241, 234, ${alpha.toFixed(3)})`
+      ctx.lineWidth = Math.max(1, rp.life * 2.2)
+      ctx.beginPath()
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2)
+      ctx.stroke()
+
+      const sheen = ctx.createRadialGradient(rp.x, rp.y, rp.r * 0.2, rp.x, rp.y, rp.r)
+      sheen.addColorStop(0, `rgba(237, 226, 206, ${(alpha * 0.26).toFixed(3)})`)
+      sheen.addColorStop(1, 'rgba(237, 226, 206, 0)')
+      ctx.fillStyle = sheen
+      ctx.beginPath()
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+    }
+  }
+
+  function tick(now) {
+    rafId = null
+
+    if (demoRunning) {
+      const p = Math.min((now - demoStart) / 900, 1)
+      const ease = 1 - Math.pow(1 - p, 3)
+      const sx = width * 0.28
+      const sy = height * 0.56
+      const ex = width * 0.78
+      const ey = height * 0.34
+      const x = sx + (ex - sx) * ease
+      const y = sy + (ey - sy) * ease - Math.sin(ease * Math.PI) * Math.min(height * 0.06, 48)
+      applyFluidPoint(x, y, false)
+      if (p >= 1) {
+        demoRunning = false
+        lastPoint = null
+      }
+    }
+
+    if (pendingPoints.length > 0) {
+      for (let i = 0; i < pendingPoints.length; i++) {
+        const pt = pendingPoints[i]
+        applyFluidPoint(pt.x, pt.y, pt.isTouch)
+      }
+      pendingPoints = []
+    }
+
+    for (let i = activeRipples.length - 1; i >= 0; i--) {
+      const rp = activeRipples[i]
+      rp.life -= 0.032
+      rp.r += (rp.maxR - rp.r) * 0.11
+      if (rp.life <= 0) activeRipples.splice(i, 1)
+    }
+
+    render()
+
+    if (demoRunning || pendingPoints.length > 0 || activeRipples.length > 0) {
+      rafId = requestAnimationFrame(tick)
+    }
+  }
+
+  function scheduleRender() {
+    if (rafId !== null) return
+    rafId = requestAnimationFrame(tick)
+  }
+
+  function getLocalCoords(e) {
+    const rect = frame.getBoundingClientRect()
+    return {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+    }
+  }
 
   frame.addEventListener('pointermove', (e) => {
-    if (!dragging || e.pointerId !== pointerId) return
-    updateFromClientX(e.clientX)
-  })
+    if (demoRunning) {
+      demoRunning = false
+      lastPoint = null
+    }
+    const { x, y } = getLocalCoords(e)
+    trackUserHint(x, y)
+    pendingPoints.push({ x, y, isTouch: e.pointerType !== 'mouse' })
+    scheduleRender()
+  }, { passive: true })
 
-  function endDrag(e) {
-    if (!dragging || (e && e.pointerId !== pointerId)) return
-    dragging = false
-    pointerId = null
-    frame.classList.remove('hero__frame--dragging')
+  frame.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('a, button')) return
+    demoRunning = false
+    lastPoint = null
+    const { x, y } = getLocalCoords(e)
+    prevUserPoint = { x, y }
+    pendingPoints.push({ x, y, isTouch: e.pointerType !== 'mouse' })
+    scheduleRender()
+  }, { passive: true })
+
+  frame.addEventListener('pointerleave', () => {
+    lastPoint = null
+    prevUserPoint = null
+  }, { passive: true })
+
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null
+  if (ro) ro.observe(frame)
+  window.addEventListener('resize', resize, { passive: true })
+
+  const portraitMq = window.matchMedia('(orientation: portrait)')
+  let activeOrientation = null
+  let autoDemoScheduled = false
+
+  function getOrientationSources() {
+    if (portraitMq.matches && dirtyPortraitSrc) {
+      return {
+        key: 'portrait',
+        webp: dirtyPortraitSrc,
+        fallback: dirtyPortraitFallback || dirtyLandscapeFallback,
+      }
+    }
+    return {
+      key: 'landscape',
+      webp: dirtyLandscapeSrc || dirtyPortraitSrc,
+      fallback: dirtyLandscapeFallback || dirtyPortraitFallback,
+    }
   }
 
-  frame.addEventListener('pointerup', endDrag)
-  frame.addEventListener('pointercancel', endDrag)
+  function loadDirtyForOrientation() {
+    const next = getOrientationSources()
+    if (next.key === activeOrientation) return
+    activeOrientation = next.key
+    triedFallback = false
+    imgReady = false
+    dirtyImg.src = next.webp
+  }
 
-  setWipe(58)
+  dirtyImg.onload = () => {
+    imgReady = true
+    resize()
+    rebuildDirtyLayer()
+    render()
+    if (!autoDemoScheduled) {
+      autoDemoScheduled = true
+      setTimeout(() => {
+        if (lastMoveTime === 0 && width > 0 && height > 0) {
+          demoRunning = true
+          demoStart = performance.now()
+          scheduleRender()
+        }
+      }, 260)
+    }
+  }
+
+  dirtyImg.onerror = () => {
+    const current = getOrientationSources()
+    if (!triedFallback && current.fallback && dirtyImg.src !== current.fallback) {
+      triedFallback = true
+      dirtyImg.src = current.fallback
+      return
+    }
+    canvas.hidden = true
+    if (hint) hint.hidden = true
+  }
+
+  if (typeof portraitMq.addEventListener === 'function') {
+    portraitMq.addEventListener('change', loadDirtyForOrientation)
+  } else if (typeof portraitMq.addListener === 'function') {
+    portraitMq.addListener(loadDirtyForOrientation)
+  }
+
+  resize()
+  loadDirtyForOrientation()
 }
 
 /**
@@ -121,121 +419,77 @@ export function initChoreography() {
     return
   }
 
-  // Reveal all marked sections reliably via GSAP ScrollTrigger
   gsap.utils.toArray('.reveal').forEach((el) => {
     el.classList.add('reveal--visible')
   })
 
-  // 1. Hero staggered arrival
-  const heroTl = gsap.timeline({ defaults: { ease: 'power3.out', duration: 0.72 } })
-  heroTl
-    .from('.hero__content .eyebrow', { y: 18, opacity: 0, clearProps: 'transform,opacity' }, 0.05)
-    .from('.hero__title', { y: 28, opacity: 0, duration: 0.82, clearProps: 'transform,opacity' }, 0.12)
-    .from('.hero__desc', { y: 20, opacity: 0, clearProps: 'transform,opacity' }, 0.24)
-    .from('.hero__actions > *', { y: 16, opacity: 0, stagger: 0.08, duration: 0.55, clearProps: 'transform,opacity' }, 0.34)
-    .from('.route-strip li', { y: 12, opacity: 0, stagger: 0.07, duration: 0.45, clearProps: 'transform,opacity' }, 0.44)
-    .from('.hero__frame', { scale: 0.96, y: 20, opacity: 0, duration: 0.85, clearProps: 'transform,opacity' }, 0.18)
-    .from('.hero__wipe-bar, .hero__caption', { y: 12, opacity: 0, stagger: 0.08, duration: 0.5, clearProps: 'transform,opacity' }, 0.52)
-    .from('.stamp-badge', { scale: 0.75, rotation: -35, opacity: 0, duration: 0.7, ease: 'back.out(1.6)', clearProps: 'transform,opacity' }, 0.58)
+  const heroTl = gsap.timeline({ defaults: { ease: 'power3.out', duration: 0.65 } })
+  heroTl.from('.hero__footer-row', {
+    y: 16,
+    opacity: 0,
+    duration: 0.58,
+    clearProps: 'transform,opacity',
+  }, 0.14)
 
-  // 2. Hero parallax depth + Polaris star compass rotation on scroll
-  gsap.to('.hero__frame img', {
-    yPercent: 7,
-    ease: 'none',
-    scrollTrigger: {
-      trigger: '#home',
-      start: 'top top',
-      end: 'bottom top',
-      scrub: true,
-    },
-  })
-
-  gsap.to('.hero__mark svg', {
-    rotation: 180,
-    transformOrigin: '50% 50%',
-    ease: 'none',
-    scrollTrigger: {
-      trigger: '#home',
-      start: 'top top',
-      end: 'bottom top',
-      scrub: 0.4,
-    },
-  })
-
-  // 3. Circular editorial stamp linked to full-page scroll
-  const stampText = document.querySelector('.stamp-badge__ring')
-  if (stampText) {
-    gsap.to(stampText, {
-      rotation: 360,
-      transformOrigin: '50% 50%',
-      ease: 'none',
-      scrollTrigger: {
-        trigger: document.body,
-        start: 'top top',
-        end: 'bottom bottom',
-        scrub: 0.8,
-      },
-    })
-  }
-
-  // 4. Staggered chapter reveals (Space cards, Service paths, Process steps, Standards)
   const animateBatch = (selector, opts = {}) => {
     const els = gsap.utils.toArray(selector)
     if (!els.length) return
     gsap.from(els, {
-      y: opts.y ?? 26,
+      y: opts.y ?? 24,
       opacity: 0,
-      rotation: opts.rotation ?? 0,
-      duration: opts.duration ?? 0.65,
-      stagger: opts.stagger ?? 0.09,
+      duration: opts.duration ?? 0.6,
+      stagger: opts.stagger ?? 0.08,
       ease: opts.ease ?? 'power2.out',
       clearProps: 'transform,opacity',
       scrollTrigger: {
         trigger: opts.trigger ?? els[0],
-        start: 'top 86%',
+        start: 'top 88%',
         once: true,
       },
     })
   }
 
-  animateBatch('.space-card', { trigger: '.space-grid', y: 30, stagger: 0.12 })
-  animateBatch('.path-row', { trigger: '.paths-list', y: 24, stagger: 0.1 })
-  animateBatch('.process-step', { trigger: '.process-track', y: 24, stagger: 0.09 })
-  animateBatch('.factors-bar', { trigger: '.factors-bar', y: 20, duration: 0.7 })
-  animateBatch('.standard-item', { trigger: '.standards-grid', y: 22, stagger: 0.08 })
-  animateBatch('.estimate-aside, .estimate-form', { trigger: '.estimate-grid', y: 24, stagger: 0.12 })
-
-  // 5. Tactile mouse tilt on Space Cards (desktop fine pointer only)
-  const canHoverTilt = window.matchMedia('(hover: hover) and (pointer: fine)').matches
-  if (canHoverTilt) {
-    document.querySelectorAll('.space-card').forEach((card) => {
-      card.addEventListener('pointermove', (e) => {
-        const rect = card.getBoundingClientRect()
-        const px = (e.clientX - rect.left) / rect.width - 0.5
-        const py = (e.clientY - rect.top) / rect.height - 0.5
-        gsap.to(card, {
-          rotateY: px * 4.5,
-          rotateX: -py * 4.5,
-          y: -4,
-          transformPerspective: 900,
-          duration: 0.25,
-          ease: 'power2.out',
-          overwrite: 'auto',
-        })
-      })
-
-      card.addEventListener('pointerleave', () => {
-        gsap.to(card, {
-          rotateY: 0,
-          rotateX: 0,
-          y: 0,
-          duration: 0.45,
-          ease: 'elastic.out(1, 0.6)',
-          overwrite: 'auto',
-        })
-      })
+  const navProgress = document.getElementById('navProgress')
+  if (navProgress) {
+    gsap.to(navProgress, {
+      scaleX: 1,
+      ease: 'none',
+      scrollTrigger: {
+        trigger: document.documentElement,
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: 0.2,
+      },
     })
   }
+
+  const processGrain = document.querySelector('.process-section__grain')
+  if (processGrain) {
+    gsap.fromTo(
+      processGrain,
+      { yPercent: -6 },
+      {
+        yPercent: 6,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '.process-section',
+          start: 'top bottom',
+          end: 'bottom top',
+          scrub: true,
+        },
+      }
+    )
+  }
+
+  animateBatch('.space-card', { trigger: '.space-grid', y: 26, stagger: 0.1 })
+  animateBatch('.path-row', { trigger: '.paths-list', y: 22, stagger: 0.09 })
+  animateBatch('.process-step', { trigger: '.process-track', y: 22, stagger: 0.08 })
+  animateBatch('.factors-bar', { trigger: '.factors-bar', y: 18, duration: 0.6 })
+  animateBatch('.approach-plate', { trigger: '.approach-split', y: 20, duration: 0.65 })
+  animateBatch('.standard-item', { trigger: '.standards-ledger', y: 20, stagger: 0.08 })
+  animateBatch('.estimate-aside, .estimate-form', { trigger: '.estimate-grid', y: 22, stagger: 0.1 })
+
+  window.addEventListener('load', () => ScrollTrigger.refresh(), { once: true })
 }
 
 /**

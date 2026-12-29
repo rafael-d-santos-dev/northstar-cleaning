@@ -1,47 +1,70 @@
 # NorthStar Cleaning
 
-A calm, orientation-driven cleaning service showcase built around the **“Finding North”** design direction: helping visitors recognize their space, choose an appropriate care path, understand how estimates are shaped, and submit an inquiry with minimal friction.
+A calm, tactile cleaning service showcase built around the **“Joined Oak & Charred Ink”** visual direction: opening on a full-bleed carved golden-oak surface with an interactive liquid cursor reveal, then guiding visitors cleanly through space selection, care paths, process, operational standards, and a validated estimate request.
 
 **Repository:** https://github.com/rafael-d-santos-dev/northstar-cleaning
 
-> **Portfolio Concept:** NorthStar Cleaning is a fictional business created for portfolio demonstration purposes. Contact details, service descriptions, operational standards, and legal modals are illustrative. Submitting the form does not send real emails, create bookings, or process payments.
+> **Portfolio Concept:** NorthStar Cleaning is a fictional business created for portfolio demonstration purposes. Contact details, hours, address, service descriptions, operational standards, and legal modals are illustrative. Submitting the form does not send real emails, create bookings, or process payments.
 
 ---
 
-## Concept & Architecture (“Finding North” — Interactive & Tactile)
+## Visual Identity & Design System
 
-Rather than generic promise cards, unverified star ratings, or fixed pricing tiers, the landing page blends calm editorial trust with tactile, theme-matched interactions across a four-step decision route:
+The entire page shares one cohesive material language derived from the Hero's CNC-carved oak plank:
 
-1. **Editorial Hero & Wipe-to-Reveal (`#home`)** — Detail photography with an interactive **squeegee morning-mist overlay** (`#heroFrame`, starting 58% wiped) controlled by pointer drag, touch, keyboard range slider (`#heroWipeRange`), or one-tap **Wipe clean / Mist it again** button (`#heroWipeToggle`) with `"Sparkling!"` feedback at 100%. Includes a scroll-scrubbed rotating **Polaris** mark, a circular editorial stamp (`CLEAR SCOPE · NO GUESSWORK · DEMO`), single primary CTA (`Request an estimate`), secondary anchor (`See how it works`), and a 3-stop decision route (`Space` → `Care path` → `Tailored estimate`).
-2. **Slanted Marquee Ribbon** — Subtle angled Deep Field band between the Hero and Step 01 with light copy (*Less dusting · More living · Written scope...*). Pauses on hover and stops under `prefers-reduced-motion: reduce`.
-3. **Space Choice (`#space-choice`)** — Interactive selection between **Home** and **Workplace** (*“What are we rescuing today?”*) with a tilted **`Picked!`** stamp, subtle fine-pointer desktop tilt, and synchronized status bar (`#spaceStatus`) that highlights matching care paths and pre-populates the estimate summary.
-   - **Integrated Scope Helper (`assistant.js`)** — An optional, collapsible **Quick path selector** embedded directly inside Step 01 using WAI-ARIA `role="radiogroup"` / `role="radio"` semantics, roving `tabindex`, arrow-key navigation, `syncSpace()` two-way sync with Space Cards and `#cf-space`, and an `aria-live="polite"` recommendation summary.
-4. **Numbered Care Paths & Clickable Hotspots (`#services`)** — Three horizontal service paths instead of identical cards, each with interactive **priority spot chips** (e.g., *Pet hair zones*, *Inside the oven*, *Meeting room glass*):
-   - `01` **Recurring care** (ongoing home upkeep)
-   - `02` **Deep reset** (move-in, move-out, or intensive recovery)
-   - `03` **Workplace rhythm** (scheduled office, retail, or shared-space cleaning)
-   - Selected spots appear in `#hotspotBar`, the estimate summary (`#summaryHotspotsRow`), `#hotspotMessageNote`, and travel automatically with the submitted inquiry (cleared on reset).
-5. **Organic SVG Wave Transitions & How It Works (`#how-it-works`)** — Curved SVG dividers frame the Deep Field band containing four process steps and transparent **Estimate Factors** (space type, scope depth, visit cadence, and special care).
-6. **Operational Standards (`#approach`)** — *“The boring stuff we’re obsessed with”* highlights four concrete care practices (written scope, predictable access, client-requested products, and surface protection) in warmer, human English without invented testimonials or numeric claims.
-7. **Estimate Request Form (`#estimate`)** — Synchronized summary panel alongside a validated form featuring:
-   - Service/care path, space type, desired cadence, approximate size (with `dataset.autofilled` tracking so repeated Advisor picks update cleanly unless manually edited), and queued priority hotspots.
-   - Dynamic **Preferred contact** (`Email` or `Phone`): only the selected channel is marked `*` / `required` and strictly enforced, while the secondary channel stays optional (and validated if filled).
-   - Controlled **15-second `AbortController` timeout** (`insertWithTimeout`), `aria-busy` loading state, `aria-invalid` error state management, live `role="status"` / `role="alert"` feedback focus, and double-submission lock.
-   - Form values are preserved on timeout or error; reset occurs only after confirmed storage.
-   - Honest status messaging distinguishing between **request received/stored** and **email sent** (no real email is sent).
-8. **Standalone Polaris Identity & Quiet Footer** — `logo.js` renders the **standalone Polaris roof-and-star SVG symbol** prominently without the text wordmark in both navbar (`46×46px` desktop / `40×40px` mobile) and footer (`58×58px` desktop / `52×52px` mobile), preserving `aria-label="NorthStar Cleaning home"`. Footer includes explicit `(illustrative)` labels for contact/hours/location and `WhatsApp: Not configured`, plus keyboard-accessible **Case Study**, **Privacy Policy**, and **Terms of Service** modals.
-9. **Mobile Sticky CTA (`#mobileStickyCta`)** — Appears only past the hero and hides automatically at `#estimate`, `<footer>`, focused form inputs, short mobile landscape heights, open modals, open mobile nav drawer, and open Service Advisor panel.
-10. **NorthStar Service Advisor (`assistant.js`)** — Predefined conversational dialog (`role="dialog"`, `role="log"`, `aria-live="polite"`) guiding visitors by space type, approximate size, and priorities with dynamic cards built from the active care paths, estimate factors, and operational standards, reset/close controls, short-screen scrollable actions, Escape handling, top-aligned scrolling for multi-card replies, and direct pre-fill handoff to `#estimate`. (Predefined guided flow only — no LLM or external AI API.)
+- **Palette (“Joined Oak & Charred Ink”):**
+  - Charred Oak: `#16110D` (`--char`) / `#221A13` (`--char-surface`)
+  - Honey Oak: `#C8934A` (`--oak`) / `#DFAF68` (`--oak-bright`) / `#7A4F17` (`--oak-ink`) / `#EDE2CE` (`--oak-wash`)
+  - Warm Linen & Parchment: `#F3EDE2` (`--ground`) / `#E9E0D0` (`--ground-subtle`) / `#FAF7F1` (`--surface`)
+  - Matte Charcoal Ink: `#1B1510` (`--ink`) / `#564A3E` (`--ink-muted`)
+- **Typography:** **`Barlow Condensed`** (`500` / `600` / `700`) for bold poster display headings, numerals, and micro-labels paired with **`Manrope`** (`400` / `500` / `600` / `700`) for crisp body prose and UI controls.
+- **Custom Brand Mark (`logo.js`):** Standalone geometric Polaris roof-and-star SVG symbol rendered across the navbar (`46×46px` desktop / `40×40px` mobile), footer (`58×58px` desktop / `52×52px` mobile), and Service Advisor launcher, dynamically colored via CSS custom properties (`--logo-roof`, `--logo-star-primary`, `--logo-star-highlight`).
+- **Accessibility & Contrast:** All active light, warm-wash, and dark charred-oak text/UI pairings meet WCAG AA (`5.42:1` to `18.75:1`), with visible `:focus-visible` rings, `44px+` touch targets, `aria-live` status updates, and strict `prefers-reduced-motion: reduce` fallbacks.
+
+---
+
+## Architecture & Interactive Sections
+
+1. **Top Bar & Reading Progress Hairline (`#navbar`)** — Clean single-line navigation that sits transparently over the Hero in warm ivory and transitions to oiled linen on scroll, framed by a razor-thin `2px` golden-oak scroll progress bar (`#navProgress`, driven by GSAP `ScrollTrigger` `scaleX`).
+2. **Bespoke Mobile Menu Trigger & Charred-Oak Drawer (`#navToggle` / `#mobileDrawer`)** — Below `720px`, the generic 3-line toggle is replaced by a framed `Menu / Close` button with an asymmetric 2-bar carpenter's mark that morphs into a honey-oak `×`. Opening it shifts the entire navbar to charred oak (`#16110D`) and reveals a full-bleed walnut-grain drawer featuring:
+   - Oversized numbered `Barlow Condensed` links (`01 Choose space` → `04 Our approach`) with staggered entrance transitions.
+   - Bottom-pinned full-width ivory CTA (`Request an estimate`) and quiet unboxed brand metadata.
+   - Full `Tab` focus cycling, `Escape` close with focus restoration, body scroll lock, resize auto-close above `720px`, automatic hiding of the sticky mobile CTA and Service Advisor launcher, and instant display under `prefers-reduced-motion: reduce`.
+3. **Full-Bleed Carved Oak Hero & Liquid Cursor Reveal (`#home`)** — Real photographed golden-oak planks with deeply carved matte charred-black lettering (`CLEAN / STARTS HERE.`), paired with an accessible `<h1 class="sr-only">Clean starts here.</h1>`.
+   - **Responsive dual-orientation imagery:** Landscape `16:9` (`1376×768`) pulled-back framing for desktop/tablets and native portrait `9:16` (`768×1376`) framing for phones/portrait tablets — each paired with a pixel-aligned dirty twin (handprint, dust inside grooves, coffee rings, crumbs) so the Hero stays truly `100svh` full-bleed with zero empty gap below and zero letter clipping.
+   - **Interactive `<canvas>` wipe (`initHeroLiquidReveal`):** Pointer/touch wiping carves away dirt with organic wet-sheen ripples, triggered once on load by a subtle auto-demo sweep. Includes a discreet `Move cursor to clean` / `Swipe to clean` hint (`#heroHint`) that fades after user wiping.
+   - **Focused controls:** Only two actions — `Request an estimate` and `See how it works`.
+4. **Flush Charred-Oak Marquee Ribbon** — Clean architectural ticker directly below the Hero with a `2px` golden-oak top border (*Natural surface care · Written scope · Zero surprise fees · Oiled timber safe · Quiet arrivals · Homes & workplaces · Fresh rooms*). Pauses on hover and stops under reduced motion.
+5. **Choose Space (`#space-choice`)** — Architectural `2px`-framed **Home** and **Workplace** interior plates with an upright charred-oak `Selected` stamp, synchronized status bar (`#spaceStatus`), and the collapsible **Scope Helper (`assistant.js`)** built with WAI-ARIA `role="radiogroup"` / `role="radio"`, roving `tabindex`, arrow-key navigation, and two-way `syncSpace()` binding.
+6. **Care Paths & Priority Spot Selectors (`#services`)** — Horizontal workshop-ledger rows instead of boxed card grids (`01 Recurring care`, `02 Deep reset`, `03 Workplace rhythm`) with honey-oak active/recommended washes, interactive stamped `hotspot-chip` buttons for stubborn spots, and a charred-oak `#hotspotBar` that carries selected spots directly into the estimate summary and notes.
+7. **How It Works (`#how-it-works`)** — Dark charred-oak workbench band layered over a real dark walnut grain backdrop (`hero_wood_clean*.webp`) with subtle GSAP `ScrollTrigger` vertical parallax (`yPercent: -6 → 6`), four numbered steps, and the transparent **What shapes an estimate** breakdown.
+8. **Operational Standards (`#approach`)** — Asymmetric editorial split pairing a **sticky sunlit linen-glove craft plate** (`hero_cleaning_detail*.webp`) on desktop with a hairline-ruled vertical ledger (`01–04`) detailing written scope, predictable access, low-scent/client-requested products, and surface-appropriate care.
+9. **Estimate Request (`#estimate`)** — Dark charred-oak specification receipt (`.route-summary`) echoing the Hero's carved grooves beside a validated form featuring:
+   - Service/care path, space type, cadence, approximate size (with `dataset.autofilled` tracking so repeated Advisor picks update safely without overwriting manual input), and queued priority spots.
+   - Dynamic **Preferred contact** (`Email` or `Phone`): only the chosen channel is required; the secondary channel remains optional and validated if filled.
+   - Controlled **15-second `AbortController` timeout**, `aria-busy`, `aria-invalid`, double-submission lock, live feedback focus, and value preservation on timeout/error.
+   - Honest disclosure separating **stored inquiry** from **sent email** (no email or booking is created).
+10. **Footer, Sticky Mobile CTA & Modals** — Charred-oak footer topped by a `3px` golden-oak rule, explicit `(illustrative)` contact disclosures, `WhatsApp: Not configured`, keyboard-accessible **Case Study**, **Privacy Policy**, and **Terms of Service** modals, confirmation toast, and smart `#mobileStickyCta` that hides on the Hero, `#estimate`, `<footer>`, focused inputs, short landscape heights, modals, mobile drawer, and open Service Advisor.
+11. **NorthStar Service Advisor (`assistant.js`)** — Predefined guided conversational dialog (`role="dialog"`, `role="log"`, `aria-live="polite"`) styled in charred oak & honey oak, helping visitors narrow down space type, approximate size, and priorities with one-tap pre-fill handoff to `#estimate`. (Rule-based predefined flow — no LLM or external AI API.)
+
+---
+
+## Performance & Media Engineering
+
+- **Lazy-loaded Supabase SDK:** `@supabase/supabase-js` is loaded dynamically via `getSupabaseClient()` only when environment variables are configured, keeping initial JS lightweight.
+- **Responsive WebP + JPEG Fallbacks:** Hero clean/dirty pairs (`hero_oak_desk_*`, `hero_oak_tall_*`), dark walnut grain (`hero_wood_clean*`), sunlit craft detail (`hero_cleaning_detail_*`), and space interiors (`space_*_interior_*`) ship compressed WebP assets with optimized JPEG fallbacks and lazy loading below the fold.
+- **60fps Liquid Reveal Canvas:** Pre-cropped offscreen `dirtyLayerCanvas` caching, desktop DPR cap (`1` at `>= 1280px`, `min(dpr, 1.25)` below), `requestAnimationFrame` coalescing for high-frequency `pointermove` events, and `ScrollTrigger.refresh()` after `window.load`.
+- **Optimized Favicon:** Shrunk `public/favicon.ico` alongside `public/favicon.svg`.
 
 ---
 
 ## Technology Stack
 
 - **Vite 5** — Development server and production bundler (`allowedHosts: true` configured for preview environments).
-- **Vanilla JavaScript (ES Modules)** — Modular DOM rendering, state synchronization, validation, and accessibility management.
-- **GSAP + ScrollTrigger** — Staggered entrances, hero parallax, scroll-scrubbed Polaris star & circular stamp rotation, staggered section reveals, fine-pointer card tilt, and pop micro-interactions with strict `prefers-reduced-motion: reduce` support.
-- **Custom CSS** — Warm linen (`#F4F1EA`), ink (`#172326`), deep field teal (`#123E3B`), soft mint (`#DCEBE3`), and restrained brass/gold (`#D5A84B`) tokens with `Fraunces` + `DM Sans` typography.
-- **@supabase/supabase-js (Optional)** — Persists inquiries to `contact_submissions` when environment variables are provided, with an automatic in-memory session fallback otherwise.
+- **Vanilla JavaScript (ES Modules)** — Modular DOM rendering, liquid reveal canvas, state sync, validation, focus traps, and lazy persistence.
+- **GSAP + ScrollTrigger** — Staggered section reveals, `scaleX` reading progress hairline, dark woodgrain scrub parallax, and pop micro-interactions with strict `prefers-reduced-motion: reduce` support.
+- **Custom CSS** — Joined Oak & Charred Ink semantic tokens, `Barlow Condensed` + `Manrope`, responsive layouts, full-bleed Hero & mobile drawer, modals, and mobile sticky CTA.
+- **@supabase/supabase-js (Optional, Lazy)** — Persists inquiries to `contact_submissions` when env vars are set, with an automatic in-memory session fallback otherwise.
 
 ---
 
@@ -49,26 +72,45 @@ Rather than generic promise cards, unverified star ratings, or fixed pricing tie
 
 ```text
 northstar-cleaning/
-├── index.html                 # Entry HTML, fonts, Open Graph metadata (/og-northstar.jpg)
-├── main.js                    # Page composition, hotspots, orientation state, form validation & Supabase/timeout logic
-├── motion.js                  # GSAP + ScrollTrigger choreography, Hero squeegee wipe & tactile tilt/pop
+├── index.html                 # Entry HTML, Barlow Condensed + Manrope fonts, theme-color (#16110D), Open Graph metadata
+├── main.js                    # Page markup, dual-orientation Hero picture, mobile drawer, hotspots, form validation & lazy Supabase
+├── motion.js                  # Liquid cursor reveal canvas, scroll progress bar, woodgrain parallax & GSAP choreography
 ├── assistant.js               # Inline Scope Helper + NorthStar Service Advisor dialog
-├── logo.js                    # Standalone inline SVG Polaris roof-and-star brand mark
-├── style.css                  # Design tokens, Hero wipe, marquee, SVG waves, responsive layout, modals, mobile sticky CTA
-├── assistant.css              # Scope Helper & Service Advisor component styles
+├── logo.js                    # Standalone Polaris roof-and-star SVG brand mark
+├── style.css                  # Joined Oak & Charred Ink tokens, full-bleed Hero, mobile drawer, editorial split & responsive layout
+├── assistant.css              # Scope Helper & Service Advisor styles synced to oak & charred-ink tokens
 ├── vite.config.js             # Vite server/preview configuration (0.0.0.0:3000)
 ├── package.json               # Scripts & dependencies
 ├── .env.example               # VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY template
 ├── public/
 │   ├── favicon.svg
-│   └── og-northstar.jpg       # Optimized 1200x630 social preview image
+│   ├── favicon.ico            # Compressed fallback favicon
+│   └── og-northstar.jpg       # Social preview image
 ├── src/
 │   └── assets/
-│       └── images/            # Responsive WebP (480w/560w/800w/896w) + JPEG fallbacks
+│       └── images/
+│           ├── hero_oak_desk_clean.{webp,_opt.jpg}      # Wide 16:9 carved oak Hero (clean)
+│           ├── hero_oak_desk_dirty.{webp,_opt.jpg}      # Wide 16:9 carved oak Hero (dirty twin)
+│           ├── hero_oak_tall_clean.{webp,_opt.jpg}      # Tall 9:16 portrait carved oak Hero (clean)
+│           ├── hero_oak_tall_dirty.{webp,_opt.jpg}      # Tall 9:16 portrait carved oak Hero (dirty twin)
+│           ├── hero_wood_clean{,_800}.webp              # Dark walnut grain backdrop (How it works & mobile drawer)
+│           ├── hero_cleaning_detail_{560,896}.webp/.jpg # Sunlit linen-glove craft plate (Operational standards)
+│           ├── space_home_interior_{480,800}.webp/.jpg  # Home space card photo
+│           └── space_workplace_interior_{480,800}.webp/.jpg # Workplace space card photo
 └── supabase/
     └── migrations/
         └── 20261017142807_create_contact_submissions.sql
 ```
+
+---
+
+## Recent Changes Summary
+
+- **Hero & Framing Overhaul:** Replaced the legacy mist-wipe overlay and CSS-styled headline with real photographed CNC-carved golden-oak planks (`CLEAN / STARTS HERE.`), liquid cursor reveal canvas, discreet pointer/touch hint, and dual-orientation `16:9` desktop + `9:16` portrait mobile/tablet assets at full-bleed `100svh` (eliminating mobile bottom gap and desktop zoom/edge cropping).
+- **Full-Page Rebrand (“Joined Oak & Charred Ink”):** Retired all teal (`#123E3B`), mint (`#DCEBE3`), wavy SVG dividers, `Picked!` tilted tags, and `Fraunces` + `DM Sans` fonts; unified every section, Scope Helper, Service Advisor, and logo under charred oak, honey oak, warm linen, `Barlow Condensed`, and `Manrope`.
+- **Editorial Layout & Motion Upgrades:** Added a `2px` golden-oak scroll progress bar below the scrolled navbar, real dark walnut grain parallax backdrop on *How it works*, asymmetric sticky craft-photo split on *Operational standards*, and a charred-oak receipt card in *Request an estimate*.
+- **Bespoke Mobile Menu:** Replaced the standard 3-bar dropdown with a framed `Menu / Close` carpenter-mark toggle and full-bleed charred-oak woodgrain drawer with numbered poster links, `Tab`/`Escape` handling, scroll lock, and sticky/assistant suppression.
+- **Performance Audit:** Lazy-loaded `@supabase/supabase-js`, compressed `public/favicon.ico`, converted hero/craft media to WebP with JPEG fallbacks, cached the offscreen dirty wood canvas layer, capped desktop DPR, and coalesced `pointermove` renders with `requestAnimationFrame`.
 
 ---
 
