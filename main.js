@@ -200,16 +200,6 @@ const careStandards = [
   },
 ]
 
-const marqueeItems = [
-  'Natural surface care',
-  'Written scope',
-  'Zero surprise fees',
-  'Oiled timber safe',
-  'Quiet arrivals',
-  'Homes & workplaces',
-  'Fresh rooms',
-]
-
 document.querySelector('#app').innerHTML = `
   <a href="#main-content" class="skip-link">Skip to content</a>
 
@@ -330,24 +320,12 @@ document.querySelector('#app').innerHTML = `
       </div>
     </section>
 
-    <!-- Flush architectural ticker ribbon -->
-    <div class="marquee-band" aria-hidden="true">
-      <div class="marquee-band__inner">
-        <div class="marquee-band__track">
-          ${[...marqueeItems, ...marqueeItems, ...marqueeItems].map(item => `
-            <span class="marquee-band__item">${item}</span>
-            <span class="marquee-band__dot">·</span>
-          `).join('')}
-        </div>
-      </div>
-    </div>
-
-    <!-- 2. Space choice -->
-    <section class="section space-section" id="space-choice" aria-labelledby="space-title">
+    <!-- 2. Space choice (tilted linen sheet sweeping directly over sticky carved-oak Hero) -->
+    <section class="section space-section sheet-card sheet-card--z2" id="space-choice" aria-labelledby="space-title">
       <div class="container">
         <div class="section__header section__header--split">
           <div>
-            <p class="eyebrow">Step 01 · Choose space</p>
+            <p class="eyebrow">Choose space</p>
             <h2 class="section__title" id="space-title">Start with your space</h2>
           </div>
           <p class="section__subtitle">
@@ -408,11 +386,12 @@ document.querySelector('#app').innerHTML = `
     </section>
 
     <!-- 3. Services as numbered routes -->
-    <section class="section services-section" id="services" aria-labelledby="services-title">
+    <div class="sheet-stage sheet-stage--from-ground sheet-stage--z3">
+      <section class="section services-section sheet-card" id="services" aria-labelledby="services-title">
       <div class="container">
         <div class="section__header section__header--split">
           <div>
-            <p class="eyebrow">Step 02 · Care paths</p>
+            <p class="eyebrow">Care paths</p>
             <h2 class="section__title" id="services-title">Built around real scope</h2>
           </div>
           <p class="section__subtitle">
@@ -475,10 +454,12 @@ document.querySelector('#app').innerHTML = `
           </div>
         </div>
       </div>
-    </section>
+      </section>
+    </div>
 
     <!-- 4. How it works (Charred walnut grain workbench band echoing the Hero) -->
-    <section class="section process-section" id="how-it-works" aria-labelledby="process-title">
+    <div class="sheet-stage sheet-stage--from-surface sheet-stage--z4">
+      <section class="section process-section sheet-card" id="how-it-works" aria-labelledby="process-title">
       <div class="process-section__backdrop" aria-hidden="true">
         <picture>
           <source media="(max-width: 720px)" type="image/webp" srcset="${woodGrainWebp800}" />
@@ -497,7 +478,7 @@ document.querySelector('#app').innerHTML = `
       <div class="container process-section__content">
         <div class="section__header section__header--split">
           <div>
-            <p class="eyebrow eyebrow--light">Step 03 · Process</p>
+            <p class="eyebrow eyebrow--light">Process</p>
             <h2 class="section__title section__title--light" id="process-title">How it works</h2>
           </div>
           <p class="section__subtitle section__subtitle--light">
@@ -530,10 +511,12 @@ document.querySelector('#app').innerHTML = `
           </dl>
         </div>
       </div>
-    </section>
+      </section>
+    </div>
 
     <!-- 5. Operational standards: asymmetric editorial split with sunlit linen craft plate -->
-    <section class="section approach-section" id="approach" aria-labelledby="approach-title">
+    <div class="sheet-stage sheet-stage--from-char sheet-stage--z5">
+      <section class="section approach-section sheet-card" id="approach" aria-labelledby="approach-title">
       <div class="container approach-split">
         <div class="approach-aside">
           <p class="eyebrow">Operational standards</p>
@@ -576,13 +559,15 @@ document.querySelector('#app').innerHTML = `
           `).join('')}
         </div>
       </div>
-    </section>
+      </section>
+    </div>
 
     <!-- 6. Request an estimate -->
-    <section class="section estimate-section" id="estimate" aria-labelledby="estimate-title">
+    <div class="sheet-stage sheet-stage--from-stone sheet-stage--z6">
+      <section class="section estimate-section sheet-card" id="estimate" aria-labelledby="estimate-title">
       <div class="container estimate-grid">
         <div class="estimate-aside">
-          <p class="eyebrow">Step 04 · Estimate</p>
+          <p class="eyebrow">Estimate</p>
           <h2 class="section__title" id="estimate-title">Request an estimate</h2>
           <p class="estimate-aside__desc">
             Tell us about the space (and any stubborn corners). We review scope details first so nothing catches you off guard.
@@ -791,10 +776,12 @@ document.querySelector('#app').innerHTML = `
           <button type="submit" class="btn btn--primary btn--block" id="submitBtn">Submit estimate request</button>
         </form>
       </div>
-    </section>
+      </section>
+    </div>
   </main>
 
-  <footer class="footer">
+  <div class="sheet-stage sheet-stage--from-ground sheet-stage--z7">
+    <footer class="footer sheet-card">
     <div class="container">
       <div class="footer__grid">
         <div class="footer__brand">
@@ -841,7 +828,8 @@ document.querySelector('#app').innerHTML = `
         <span class="footer__demo-text">Portfolio Demo · No Real Bookings or Emails</span>
       </div>
     </div>
-  </footer>
+    </footer>
+  </div>
 
   <!-- Mobile sticky CTA (appears only past hero, hides at estimate form) -->
   <div class="mobile-sticky-cta" id="mobileStickyCta" aria-hidden="true">
@@ -970,9 +958,77 @@ const navToggleLabel = navToggle?.querySelector('.nav-toggle__label')
 const mobileDrawer = document.getElementById('mobileDrawer')
 const drawerLinks = mobileDrawer ? Array.from(mobileDrawer.querySelectorAll('a')) : []
 
-window.addEventListener('scroll', () => {
-  navbar.classList.toggle('navbar--scrolled', window.scrollY > 40)
-}, { passive: true })
+const navSectionThemes = [
+  { el: document.querySelector('#home'), theme: 'hero', navId: null },
+  { el: document.querySelector('#space-choice'), theme: 'linen', navId: null },
+  { el: document.querySelector('#services'), theme: 'ivory', navId: '#services' },
+  { el: document.querySelector('#how-it-works'), theme: 'char', navId: '#how-it-works' },
+  { el: document.querySelector('#approach'), theme: 'stone', navId: '#approach' },
+  { el: document.querySelector('#estimate'), theme: 'linen', navId: null },
+  { el: document.querySelector('.footer'), theme: 'char', navId: null },
+].filter(item => item.el)
+
+const desktopNavLinks = Array.from(document.querySelectorAll('.nav-links a[href^="#"]'))
+let navThemeRaf = 0
+
+function syncChameleonNavbar() {
+  navThemeRaf = 0
+  const scrolled = window.scrollY > 40
+  navbar.classList.toggle('navbar--scrolled', scrolled)
+
+  const probeY = Math.min(72, Math.max(36, navbar.getBoundingClientRect().height * 0.68))
+  let active = navSectionThemes[0]
+
+  for (let i = navSectionThemes.length - 1; i >= 0; i--) {
+    const item = navSectionThemes[i]
+    // Sticky #home stays at top: 0, so only select it when #space-choice has not reached the probe line.
+    if (item.theme === 'hero') {
+      continue
+    }
+    const measureEl = item.el.parentElement?.classList.contains('sheet-stage')
+      ? item.el.parentElement
+      : item.el
+    const rect = measureEl.getBoundingClientRect()
+    if (rect.top <= probeY) {
+      active = item
+      break
+    }
+  }
+
+  const nextTheme = active?.theme || (scrolled ? 'linen' : 'hero')
+  if (navbar.dataset.navTheme !== nextTheme) {
+    navbar.dataset.navTheme = nextTheme
+  }
+
+  const activeHref = active?.navId || null
+  desktopNavLinks.forEach(link => {
+    const isCurrent = Boolean(activeHref && link.getAttribute('href') === activeHref)
+    link.classList.toggle('nav-link--active', isCurrent)
+    if (isCurrent) {
+      link.setAttribute('aria-current', 'true')
+    } else {
+      link.removeAttribute('aria-current')
+    }
+  })
+  drawerLinks.forEach(link => {
+    const isCurrent = Boolean(activeHref && link.getAttribute('href') === activeHref)
+    if (isCurrent) {
+      link.setAttribute('aria-current', 'true')
+    } else {
+      link.removeAttribute('aria-current')
+    }
+  })
+}
+
+function scheduleChameleonNavbar() {
+  if (!navThemeRaf) {
+    navThemeRaf = window.requestAnimationFrame(syncChameleonNavbar)
+  }
+}
+
+window.addEventListener('scroll', scheduleChameleonNavbar, { passive: true })
+window.addEventListener('resize', scheduleChameleonNavbar, { passive: true })
+syncChameleonNavbar()
 
 let assistantCtrl = null
 let scopeHelperCtrl = null

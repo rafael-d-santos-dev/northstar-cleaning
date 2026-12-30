@@ -37,21 +37,28 @@
 .scope-helper__toggle {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.5rem;
   min-height: 44px;
-  padding: 0.5rem 0.9rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  padding: 0.55rem 1.05rem;
+  border-radius: 2px;
+  border: 1.5px solid rgba(27, 21, 16, 0.42);
+  box-shadow: inset 0 -2px 0 rgba(200, 147, 74, 0.45);
   background: var(--ground);
-  color: var(--deep-field);
-  font-weight: 600;
-  font-size: 0.9rem;
+  color: var(--char);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.96rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   white-space: nowrap;
+  transition: background-color var(--transition), border-color var(--transition), box-shadow var(--transition), transform var(--transition);
 }
 
 .scope-helper__toggle:hover {
-  background: var(--soft-mint);
-  border-color: var(--deep-field);
+  background: var(--oak-wash);
+  border-color: var(--char);
+  box-shadow: inset 0 -2px 0 var(--oak);
+  transform: translateY(-1px);
 }
 
 .scope-helper__toggle svg {
@@ -92,69 +99,82 @@
 }
 
 .scope-fieldset legend {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--ink);
-  margin-bottom: 0.55rem;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--char);
+  margin-bottom: 0.6rem;
 }
 
 .scope-options {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.55rem;
 }
 
 .scope-opt {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.65rem;
   min-height: 44px;
   max-width: 100%;
-  padding: 0.5rem 0.9rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.95rem 0.5rem 0.85rem;
+  border: 1px solid rgba(27, 21, 16, 0.24);
+  border-left: 3px solid rgba(200, 147, 74, 0.45);
+  border-radius: 2px;
   background: var(--surface);
   color: var(--ink);
   font-size: 0.88rem;
-  font-weight: 500;
+  font-weight: 600;
   text-align: left;
-  transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+  transition: background-color var(--transition), border-color var(--transition), color var(--transition), box-shadow var(--transition), transform var(--transition);
 }
 
+/* Architectural Polaris diamond selector echoing the brand mark */
 .scope-opt__indicator {
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  border: 1.5px solid var(--border-strong);
+  width: 14px;
+  height: 14px;
+  border-radius: 1px;
+  border: 1.5px solid rgba(27, 21, 16, 0.45);
+  transform: rotate(45deg);
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
-  background: var(--surface);
+  background: var(--ground);
   color: transparent;
+  transition: background-color var(--transition), border-color var(--transition), transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .scope-opt__indicator svg {
-  width: 11px;
-  height: 11px;
+  width: 9px;
+  height: 9px;
   opacity: 0;
+  transform: rotate(-45deg);
 }
 
 .scope-opt:hover {
-  border-color: var(--deep-field);
-  background: var(--soft-mint);
+  border-color: var(--oak-ink);
+  border-left-color: var(--oak-ink);
+  background: var(--oak-wash);
+  transform: translateY(-1px);
 }
 
 .scope-opt--active {
-  background: var(--deep-field);
-  border-color: var(--deep-field);
-  color: #ffffff;
+  background: var(--char);
+  border-color: var(--char);
+  border-left-color: var(--oak-bright);
+  color: var(--ground);
   font-weight: 600;
+  box-shadow: 0 4px 12px rgba(22, 17, 13, 0.16);
 }
 
 .scope-opt--active .scope-opt__indicator {
-  border-color: #ffffff;
-  background: #ffffff;
-  color: var(--deep-field);
+  border-color: var(--oak-bright);
+  background: var(--oak-bright);
+  color: var(--char);
+  transform: rotate(45deg) scale(1.06);
 }
 
 .scope-opt--active .scope-opt__indicator svg {
@@ -163,7 +183,8 @@
 
 .scope-opt--active:hover {
   background: var(--deep-field-hover);
-  color: #ffffff;
+  border-left-color: var(--oak-bright);
+  color: #FAF7F1;
 }
 
 .scope-helper__reset-row {
@@ -282,26 +303,29 @@
   z-index: 95;
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.6rem;
   min-width: 44px;
   min-height: 44px;
   height: 46px;
-  padding: 0 1rem;
-  border: 1px solid rgba(223, 175, 104, 0.42);
-  border-radius: var(--radius-md);
+  padding: 0 1.1rem;
+  border: 1px solid rgba(223, 175, 104, 0.48);
+  border-radius: 2px;
   background: var(--char);
   color: var(--ground);
-  font-family: var(--font-sans);
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   line-height: 1;
-  box-shadow: 0 10px 28px rgba(22, 17, 13, 0.28);
-  transition: background-color var(--transition), border-color var(--transition), transform var(--transition);
+  box-shadow: inset 0 -2px 0 var(--oak), 0 10px 28px rgba(22, 17, 13, 0.28);
+  transition: background-color var(--transition), border-color var(--transition), box-shadow var(--transition), transform var(--transition);
 }
 
 .assistant-launcher:hover {
   background: var(--char-surface);
   border-color: var(--oak-bright);
+  box-shadow: inset 0 -3px 0 var(--oak-bright), 0 14px 32px rgba(22, 17, 13, 0.34);
   transform: translateY(-2px);
 }
 
@@ -310,7 +334,8 @@
 }
 
 .assistant-launcher:focus-visible {
-  outline: none;
+  outline: 2px solid var(--oak-bright);
+  outline-offset: 2px;
   box-shadow: var(--focus-ring-light), 0 10px 28px rgba(22, 17, 13, 0.34);
 }
 
@@ -430,7 +455,8 @@
 }
 
 .assistant-icon-btn:focus-visible {
-  outline: none;
+  outline: 2px solid var(--oak-bright);
+  outline-offset: 2px;
   box-shadow: var(--focus-ring-light);
 }
 
@@ -614,27 +640,31 @@
 .assistant-chip {
   min-height: 44px;
   max-width: 100%;
-  padding: 0.5rem 0.8rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.85rem 0.5rem 0.78rem;
+  border: 1px solid rgba(27, 21, 16, 0.24);
+  border-left: 3px solid rgba(200, 147, 74, 0.56);
+  border-radius: 2px;
   background: var(--ground);
   color: var(--ink);
   font-family: var(--font-sans);
   font-size: 0.82rem;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.3;
   text-align: left;
-  transition: background-color var(--transition), border-color var(--transition), color var(--transition);
+  transition: background-color var(--transition), border-color var(--transition), color var(--transition), box-shadow var(--transition), transform var(--transition);
 }
 
 .assistant-chip:hover {
-  background: var(--soft-mint);
-  border-color: var(--deep-field);
-  color: var(--deep-field);
+  background: var(--oak-wash);
+  border-color: var(--oak-ink);
+  border-left-color: var(--oak-ink);
+  color: var(--char);
+  transform: translateY(-1px);
 }
 
 .assistant-chip:focus-visible {
-  outline: none;
+  outline: 2px solid var(--oak-ink);
+  outline-offset: 2px;
   box-shadow: var(--focus-ring);
 }
 
@@ -643,18 +673,28 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.45rem;
-  background: var(--deep-field);
-  border-color: var(--deep-field);
-  color: #ffffff;
-  font-weight: 600;
+  gap: 0.5rem;
+  background: var(--char);
+  border: 1px solid var(--char);
+  border-left: 1px solid var(--char);
+  box-shadow: inset 0 -2px 0 var(--oak);
+  color: var(--ground);
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   text-align: center;
+  white-space: normal;
+  line-height: 1.2;
 }
 
 .assistant-chip--primary:hover {
   background: var(--deep-field-hover);
-  border-color: var(--deep-field-hover);
-  color: #ffffff;
+  border-color: var(--oak-ink);
+  border-left-color: var(--oak-ink);
+  box-shadow: inset 0 -3px 0 var(--oak-bright);
+  color: #FAF7F1;
 }
 
 .assistant-chip--subtle {
@@ -757,16 +797,27 @@
   }
 }
 
+@media (max-height: 500px) and (max-width: 720px) {
+  body:has(.mobile-sticky-cta--visible) .assistant-launcher {
+    transform: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .assistant-launcher,
   .assistant-panel,
   .assistant-icon-btn,
-  .assistant-chip {
+  .assistant-chip,
+  .scope-opt,
+  .scope-helper__toggle {
     animation: none;
     transition: none;
   }
 
-  .assistant-launcher:hover {
+  .assistant-launcher:hover,
+  .scope-opt:hover,
+  .scope-helper__toggle:hover,
+  .assistant-chip:hover {
     transform: none;
   }
 }

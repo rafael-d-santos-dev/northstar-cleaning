@@ -419,6 +419,7 @@ export function initChoreography() {
     return
   }
 
+  document.documentElement.classList.add('motion-active')
   gsap.utils.toArray('.reveal').forEach((el) => {
     el.classList.add('reveal--visible')
   })
@@ -481,13 +482,166 @@ export function initChoreography() {
     )
   }
 
+  const isDesktop = window.matchMedia('(min-width: 721px)').matches
+
+  const makeEl = (tag, className) => {
+    const el = document.createElement(tag)
+    el.className = className
+    el.setAttribute('aria-hidden', 'true')
+    return el
+  }
+
+  /* 1. Sticky Hero depth recession — opacity/y only (no scaling live canvas to avoid desktop seam blink) */
+  const heroStage = document.querySelector('.hero__stage')
+  const heroActionsBar = document.querySelector('.hero__actions-bar')
+  const spaceChoice = document.querySelector('#space-choice')
+  if (heroStage && spaceChoice) {
+    const heroShade = makeEl('span', 'hero__depth-shade')
+    heroStage.appendChild(heroShade)
+
+    const heroOutTl = gsap.timeline({
+      scrollTrigger: {
+        trigger: spaceChoice,
+        start: 'top bottom',
+        end: 'top top',
+        scrub: true,
+      },
+    })
+    heroOutTl.to(heroShade, { opacity: 0.44, ease: 'none' }, 0)
+    if (heroActionsBar) {
+      heroOutTl.to(heroActionsBar, { y: isDesktop ? -18 : -10, opacity: 0, ease: 'none' }, 0)
+    }
+  }
+
+  /* 2. Universal Tilted Sheet Sweep — pure GPU transform + smooth corner flatten (no per-frame box-shadow repaint) */
+  const sheets = [
+    { selector: '#space-choice', tilt: -2.4, mobTilt: -1.5, scale: 0.92, mobScale: 0.95, radius: 26, mobRadius: 18, veilMax: 0.16, end: isDesktop ? 'top 34%' : 'top 44%' },
+    { selector: '#services', tilt: 2.2, mobTilt: 1.4, scale: 0.92, mobScale: 0.95, radius: 26, mobRadius: 18, veilMax: 0.18, end: isDesktop ? 'top 34%' : 'top 44%' },
+    { selector: '#how-it-works', tilt: -2.2, mobTilt: -1.4, scale: 0.92, mobScale: 0.95, radius: 26, mobRadius: 18, veilMax: 0.24, end: isDesktop ? 'top 34%' : 'top 44%' },
+    { selector: '#approach', tilt: 2.2, mobTilt: 1.4, scale: 0.92, mobScale: 0.95, radius: 26, mobRadius: 18, veilMax: 0.14, end: isDesktop ? 'top 38%' : 'top 44%', clearTransformAtRest: true },
+    { selector: '#estimate', tilt: -2.0, mobTilt: -1.3, scale: 0.93, mobScale: 0.95, radius: 26, mobRadius: 18, veilMax: 0.16, end: isDesktop ? 'top 36%' : 'top 46%' },
+    { selector: '.footer', tilt: 1.8, mobTilt: 1.1, scale: 0.94, mobScale: 0.96, radius: 24, mobRadius: 18, veilMax: 0, end: 'bottom bottom' },
+  ]
+
+  sheets.forEach(({ selector, tilt, mobTilt, scale, mobScale, radius, mobRadius, veilMax, end, clearTransformAtRest }) => {
+    const section = document.querySelector(selector)
+    if (!section) return
+
+    section.classList.add('chapter-host')
+    const triggerEl = section.parentElement && section.parentElement.classList.contains('sheet-stage')
+      ? section.parentElement
+      : section
+
+    const r = isDesktop ? radius : mobRadius
+    const angle = isDesktop ? tilt : mobTilt
+    const startScale = isDesktop ? scale : mobScale
+
+    gsap.fromTo(
+      section,
+      {
+        rotate: angle,
+        scale: startScale,
+        borderTopLeftRadius: `${r}px`,
+        borderTopRightRadius: `${r}px`,
+        force3D: true,
+      },
+      {
+        rotate: 0,
+        scale: 1,
+        borderTopLeftRadius: '0px',
+        borderTopRightRadius: '0px',
+        force3D: true,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: triggerEl,
+          start: 'top 98%',
+          end,
+          scrub: true,
+          invalidateOnRefresh: true,
+          onLeave: () => {
+            if (clearTransformAtRest) {
+              // Remove transform only once cleanly settled past the trigger so .approach-aside sticks without thrashing.
+              gsap.set(section, { clearProps: 'transform' })
+            }
+          },
+        },
+      }
+    )
+
+    if (veilMax > 0) {
+      const veil = makeEl('span', 'chapter-veil')
+      section.appendChild(veil)
+      gsap.fromTo(
+        veil,
+        { opacity: 0 },
+        {
+          opacity: veilMax,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: triggerEl,
+            start: 'bottom 62%',
+            end: 'bottom top',
+            scrub: true,
+          },
+        }
+      )
+    }
+
+    const headerTarget =
+      section.querySelector('.section__header') ||
+      (selector === '#approach' ? section.querySelector('#approach-title') : null) ||
+      (selector === '#estimate' ? section.querySelector('#estimate-title') : null)
+
+    if (headerTarget) {
+      gsap.fromTo(
+        headerTarget,
+        { y: 16, opacity: 0.6 },
+        {
+          y: 0,
+          opacity: 1,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: triggerEl,
+            start: 'top 90%',
+            end: selector === '.footer' ? 'bottom bottom' : (isDesktop ? 'top 48%' : 'top 58%'),
+            scrub: true,
+          },
+        }
+      )
+    }
+  })
+
+  /* 3. Craft plate shutter wipe in Operational standards */
+  const craftPlate = document.querySelector('.approach-plate')
+  if (craftPlate) {
+    const craftImg = craftPlate.querySelector('img')
+    const plateTl = gsap.timeline({
+      scrollTrigger: {
+        trigger: craftPlate,
+        start: 'top 92%',
+        end: 'top 42%',
+        scrub: true,
+      },
+    })
+    plateTl.fromTo(
+      craftPlate,
+      { clipPath: 'inset(10% 0% 0% 0%)' },
+      { clipPath: 'inset(0% 0% 0% 0%)', ease: 'none' },
+      0
+    )
+    if (craftImg && isDesktop) {
+      plateTl.fromTo(craftImg, { scale: 1.06 }, { scale: 1, ease: 'none' }, 0)
+    }
+  }
+
+  /* 4. Chapter content staggered settles */
   animateBatch('.space-card', { trigger: '.space-grid', y: 26, stagger: 0.1 })
   animateBatch('.path-row', { trigger: '.paths-list', y: 22, stagger: 0.09 })
   animateBatch('.process-step', { trigger: '.process-track', y: 22, stagger: 0.08 })
   animateBatch('.factors-bar', { trigger: '.factors-bar', y: 18, duration: 0.6 })
-  animateBatch('.approach-plate', { trigger: '.approach-split', y: 20, duration: 0.65 })
   animateBatch('.standard-item', { trigger: '.standards-ledger', y: 20, stagger: 0.08 })
-  animateBatch('.estimate-aside, .estimate-form', { trigger: '.estimate-grid', y: 22, stagger: 0.1 })
+  animateBatch('.route-summary, .estimate-form', { trigger: '.estimate-grid', y: 22, stagger: 0.1 })
+  animateBatch('.footer__grid > *', { trigger: '.footer', y: 18, stagger: 0.06 })
 
   window.addEventListener('load', () => ScrollTrigger.refresh(), { once: true })
 }
