@@ -1,0 +1,5 @@
+# NorthStar Cleaning (portfolio demo)
+User-agent: *
+Allow: /
+
+# Sitemap intentionally omitted until a real public domain is configured.

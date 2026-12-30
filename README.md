@@ -77,7 +77,7 @@ The entire page shares one cohesive material language derived from the Hero's CN
 
 ```text
 northstar-cleaning/
-├── index.html                 # Entry HTML, Barlow Condensed + Manrope fonts, theme-color (#16110D), Open Graph metadata
+├── index.html                 # Entry HTML, Barlow Condensed + Manrope fonts, theme-color (#16110D), Open Graph & Twitter tags
 ├── main.js                    # Page markup, dual-orientation Hero picture, mobile drawer, hotspots, form validation & lazy Supabase
 ├── motion.js                  # Liquid cursor reveal canvas, scroll progress bar, woodgrain parallax & GSAP choreography
 ├── assistant.js               # Inline Scope Helper + NorthStar Service Advisor dialog
@@ -86,14 +86,16 @@ northstar-cleaning/
 ├── assistant.css              # Scope Helper & Service Advisor styles synced to oak & charred-ink tokens
 ├── vite.config.js             # Vite server/preview configuration (0.0.0.0:3000)
 ├── package.json               # Scripts & dependencies
+├── package-lock.json          # Lockfile synchronized for reproducible npm ci installs
 ├── .env.example               # VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY template
 ├── public/
 │   ├── favicon.svg
 │   ├── favicon.ico            # Compressed fallback favicon
-│   └── og-northstar.jpg       # Social preview image
+│   ├── og-northstar.jpg       # Social preview image
+│   └── robots.txt             # Crawl rule (sitemap omitted until real public domain exists)
 ├── src/
 │   └── assets/
-│       └── images/
+│       └── images/            # 19 active assets (~1.96 MB total; unused drafts removed)
 │           ├── hero_oak_desk_clean.{webp,_opt.jpg}      # Wide 16:9 carved oak Hero (clean)
 │           ├── hero_oak_desk_dirty.{webp,_opt.jpg}      # Wide 16:9 carved oak Hero (dirty twin)
 │           ├── hero_oak_tall_clean.{webp,_opt.jpg}      # Tall 9:16 portrait carved oak Hero (clean)
@@ -116,7 +118,7 @@ northstar-cleaning/
 - **Tilted Sheet Sweep Transitions:** Added sticky Hero depth handoff and alternating tilted, rounded sheet sweeps across every chapter (*Choose space* → *Footer*) using `.sheet-stage` color-matched backdrops, with `#approach` sticky column preservation and `bottom bottom` footer flattening.
 - **Chameleon Header & Woodcraft Controls:** Upgraded `#navbar` to adapt palette, logo, CTA, mobile toggle, active underline (`aria-current="true"`), and progress bar per section; redesigned all buttons (notched honey-oak bottom edge, uppercase `Barlow Condensed`), tally-tag chips, Polaris diamond radio indicators, and custom SVG chevron `<select>` dropdowns.
 - **Bespoke Mobile Menu:** Replaced the standard 3-bar dropdown with a framed `Menu / Close` carpenter-mark toggle and full-bleed charred-oak woodgrain drawer with numbered poster links, `Tab`/`Escape` handling, scroll lock, and sticky/assistant suppression.
-- **Responsiveness, Accessibility & Performance Audit:** Fixed tablet navbar spacing (`721–900px`), `<= 480px` button wrapping, short-landscape Hero height (`<= 520px`), `100dvh` modal heights, explicit `:focus-visible` outlines, `12px` status tags, `prefers-reduced-motion` hover stillness, lazy-loaded Supabase SDK, compressed favicon, WebP/JPEG pairs, and offscreen canvas caching.
+- **Refinement Pass (Build, Form, Contacts, SEO, A11y, Mobile Hero & Repo Hygiene):** Generated and synchronized `package-lock.json` for `npm ci`, expanded `npm run lint` to all four JS modules, fixed the honeypot to discard silently without showing a false confirmation toast, replaced fictional contact values with reserved RFC 2606 / NANPA placeholders (`hello@northstar-demo.example`, `+1 (555) 010-0000`) as non-link `[DEMO]` footer text, added `inert` background isolation and initial drawer focus for modals/mobile navigation, fixed the `assistant.js` Escape check selector (`.mobile-drawer--open`), added `og:type`/`og:site_name`/`public/robots.txt`, cleared the mobile Hero actions and hint above the Service Advisor launcher on `360–430px` and short-landscape screens, documented demo-only RLS policy caveats in the SQL migration, and removed 24 unused draft images (`10.42 MB`) plus `public/vite.svg`.
 
 ---
 
@@ -125,16 +127,16 @@ northstar-cleaning/
 ### Requirements
 
 - Node.js 20+ (tested on Node.js 22)
-- npm
+- npm (official package manager for this repository)
 
 ### Installation & Commands
 
 ```bash
-npm install
-npm run dev      # Starts Vite dev server on http://0.0.0.0:3000
-npm run lint     # Syntax check via node --check main.js
-npm run build    # Builds production bundle to dist/
-npm run preview  # Previews dist/ on http://0.0.0.0:3000
+npm ci --no-audit --no-fund   # Reproducible install from package-lock.json
+npm run lint                  # Syntax check: main.js, motion.js, assistant.js, logo.js
+npm run build                 # Builds production bundle to dist/
+npm run dev                   # Starts Vite dev server on http://0.0.0.0:3000
+npm run preview               # Previews dist/ on http://0.0.0.0:3000
 ```
 
 ---
@@ -152,16 +154,32 @@ When these variables are absent, `main.js` uses a local in-memory array (`consol
 
 ---
 
-## Portfolio Limitations & Before Real-World Use
+## Portfolio Limitations & Contact Behavior
 
 This repository is an illustrative portfolio demonstration, **not** ready for live commercial operations as-is:
 
-- **Fictional business & illustrative data:** Name, Boston address, phone, email, hours, and service descriptions are placeholders.
-- **No real email or messaging:** Submitting the form records the inquiry in Supabase or session memory only; no confirmation email is sent and WhatsApp is not configured.
-- **No real bookings or payments:** Choosing a cadence or path does not reserve a calendar slot or process payment.
+- **Fictional business & illustrative contacts:** All contact values use reserved non-routable placeholders (`hello@northstar-demo.example`, `+1 (555) 010-0000`, illustrative Boston location and hours). Footer contact entries are rendered as plain non-clickable `[DEMO]` text rather than fake `mailto:`/`tel:` or `#estimate` anchors, and `WhatsApp: Not configured` is stated explicitly.
+- **No real email, booking, or payment:** Submitting the form records the inquiry in demo Supabase storage or session memory only; no confirmation email is dispatched, no calendar slot is reserved, and no payment is processed.
+- **Honeypot behavior:** If the hidden `website_hp` field is populated, the form silently resets without persisting data and without showing a confirmation toast.
+- **SEO placeholders pending real domain:** `link[rel="canonical"]`, `og:url`, and `sitemap.xml` are intentionally omitted until a real public production domain exists. No `LocalBusiness` JSON-LD schema is emitted with fictional data.
 - **Illustrative legal texts:** Privacy Policy and Terms of Service modals are demonstration copy and require legal review before real-world deployment.
 - **Storage schema note:** The sample SQL migration defines `email text NOT NULL`; when a visitor chooses **Phone** without entering an email, the client submits an empty string `""` for `email` to stay compatible with that constraint.
-- **Unused draft image files:** `src/assets/images/` retains 24 older draft/raw image files that are not imported in `main.js` (Vite excludes them from `dist/`, so they do not affect runtime bundle weight, though they can be pruned to shrink repository size). `public/vite.svg` is also unused by `index.html`.
+
+---
+
+## Antes de usar em produção
+
+Antes de publicar este site para uma empresa real ou receber dados pessoais reais, implemente:
+
+1. **Endpoint server-side ou Edge Function:** substitua o `INSERT` público direto via cliente anon por uma API/Edge Function autenticada ou intermediária (a política `TO anon, authenticated WITH CHECK (true)` em `supabase/migrations/` é **somente para demo**).
+2. **Rate limiting:** limite requisições por IP/sessão para evitar abuso e flood na tabela de contatos.
+3. **Validação server-side:** revalide campos obrigatórios, formato de e-mail/telefone, canal preferido e sanitização no servidor (não confie apenas na validação JS do cliente).
+4. **Limite de tamanho do payload:** imponha limites no endpoint HTTP e `CHECK` constraints no banco para cada coluna.
+5. **Proteção contra spam:** adicione desafio anti-bot server-side (ex.: Turnstile/hCaptcha) além do honeypot silencioso.
+6. **Política de retenção:** defina por quanto tempo os contatos ficam armazenados e automatize expiração/arquivamento.
+7. **Revisão LGPD / privacidade:** atualize Política de Privacidade e Termos de Uso com base jurídica, controlador real, contato do DPO/encarregado e finalidade real dos dados.
+8. **Monitoramento e exclusão de dados:** configure logs/alertas de erro, backups seguros e fluxo documentado para consulta e exclusão de registros a pedido do titular.
+9. **Domínio, SEO e canais reais:** configure `canonical`, `og:url`, `sitemap.xml` (referenciado em `public/robots.txt`), `LocalBusiness` JSON-LD com dados verdadeiros e substitua os contatos `[DEMO]` e `WhatsApp: Not configured` pelos canais oficiais.
 
 ---
 

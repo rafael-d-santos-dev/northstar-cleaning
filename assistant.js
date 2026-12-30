@@ -842,7 +842,7 @@ export function initAssistant({
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || panel.hidden) return
     const openModal = document.querySelector('.modal-backdrop--open')
-    const openNav = document.querySelector('.nav-links--open')
+    const openNav = document.querySelector('.mobile-drawer--open')
     if (openModal || openNav) return
     e.stopPropagation()
     closePanel({ restoreFocus: true })

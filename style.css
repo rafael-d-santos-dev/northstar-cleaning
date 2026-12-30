@@ -2033,6 +2033,14 @@ textarea.form-control {
   overflow-wrap: anywhere;
 }
 
+.footer__demo-contact {
+  color: rgba(244, 241, 234, 0.86);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  display: inline-block;
+  padding: 0.15rem 0;
+}
+
 .footer__col a,
 .footer__case-link {
   color: rgba(244, 241, 234, 0.9);
@@ -2561,9 +2569,20 @@ body:has(.modal-backdrop--open) {
     max-height: none;
   }
 
+  .hero__wood-clean img {
+    object-position: center 45%;
+  }
+
   .hero__overlay {
     padding-top: var(--space-2);
-    padding-bottom: max(1.75rem, env(safe-area-inset-bottom, 0));
+    /* Clear the floating bottom-right Service Advisor launcher on 360px-430px phones */
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0));
+  }
+
+  .hero__footer-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.65rem;
   }
 
   .hero__actions {
@@ -2754,12 +2773,37 @@ body:has(.modal-backdrop--open) {
 
   .hero__overlay {
     padding-bottom: 1.15rem;
+    padding-right: clamp(1rem, 24vw, 13.5rem);
+  }
+}
+
+@media (max-height: 440px) {
+  .hero__hint {
+    display: none;
   }
 }
 
 @media (max-height: 500px) and (max-width: 720px) {
   .mobile-sticky-cta {
     display: none;
+  }
+
+  .hero__overlay {
+    padding-bottom: 1.1rem;
+    padding-right: clamp(1rem, 34vw, 12.5rem);
+  }
+
+  .hero__footer-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .hero__actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.9rem;
   }
 }
 

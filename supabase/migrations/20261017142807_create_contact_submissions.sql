@@ -1,11 +1,24 @@
 /*
-# Create contact_submissions table (single-tenant, no auth)
+# Create contact_submissions table (PORTFOLIO DEMO ONLY — single-tenant, no auth)
+
+WARNING — DEMO ONLY:
+The public `INSERT` policy (`TO anon, authenticated WITH CHECK (true)`) allows
+unauthenticated inserts without rate limiting, payload size caps, spam filtering,
+or server-side schema validation. It is suitable strictly for a portfolio
+demonstration and MUST NOT be exposed unchanged in commercial production.
+
+Before commercial production use, move inserts behind a server-side endpoint or
+Supabase Edge Function with:
+- strict server-side input validation & sanitization
+- IP/session rate limiting and abuse/spam protection (e.g. Turnstile/hCaptcha)
+- payload size limits and column CHECK constraints
+- explicit retention schedule, monitoring, and LGPD/privacy deletion workflow
 
 1. New Tables
 - `contact_submissions`
   - `id` (uuid, primary key)
   - `name` (text, not null) — submitter's full name
-  - `email` (text, not null) — submitter's email address
+  - `email` (text, not null) — submitter's email address (empty string "" when Phone-only demo mode is selected)
   - `phone` (text, nullable) — optional phone number
   - `service` (text, nullable) — which cleaning service they're interested in
   - `message` (text, not null) — the inquiry message
@@ -14,7 +27,7 @@
 
 2. Security
 - Enable RLS on `contact_submissions`.
-- Allow anon + authenticated INSERT only (public contact form).
+- Allow anon + authenticated INSERT only (DEMO public contact form).
 - No SELECT/UPDATE/DELETE for anon — only authenticated owners (future admin use).
 */
 

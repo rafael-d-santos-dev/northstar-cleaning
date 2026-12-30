@@ -23,9 +23,9 @@ import craftDetailJpg896 from './src/assets/images/hero_cleaning_detail_896.jpg'
 import woodGrainWebp800 from './src/assets/images/hero_wood_clean_800.webp'
 import woodGrainWebpFull from './src/assets/images/hero_wood_clean.webp'
 
-const PHONE_DISPLAY = '+1 (555) 123-4567'
-const EMAIL_DISPLAY = 'hello@northstarcleaning.com'
-const ADDRESS_DISPLAY = '48 Market Street, Boston, MA 02108'
+const PHONE_DISPLAY = '+1 (555) 010-0000'
+const EMAIL_DISPLAY = 'hello@northstar-demo.example'
+const ADDRESS_DISPLAY = 'Illustrative studio — Boston, MA'
 const SUBMISSION_TIMEOUT_MS = 15000
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
@@ -597,19 +597,19 @@ document.querySelector('#app').innerHTML = `
 
           <div class="contact-details">
             <div class="contact-details__row">
-              <span class="contact-details__label">Email (illustrative)</span>
+              <span class="contact-details__label">Email [DEMO]</span>
               <span class="contact-details__val">${EMAIL_DISPLAY}</span>
             </div>
             <div class="contact-details__row">
-              <span class="contact-details__label">Phone (illustrative)</span>
+              <span class="contact-details__label">Phone [DEMO]</span>
               <span class="contact-details__val">${PHONE_DISPLAY}</span>
             </div>
             <div class="contact-details__row">
-              <span class="contact-details__label">Hours (illustrative)</span>
-              <span class="contact-details__val">Mon–Sat, 7am–7pm</span>
+              <span class="contact-details__label">Hours [DEMO]</span>
+              <span class="contact-details__val">Mon–Sat, 7am–7pm (illustrative)</span>
             </div>
             <div class="contact-details__row">
-              <span class="contact-details__label">Location (illustrative)</span>
+              <span class="contact-details__label">Location [DEMO]</span>
               <span class="contact-details__val">${ADDRESS_DISPLAY}</span>
             </div>
             <div class="contact-details__row">
@@ -737,7 +737,7 @@ document.querySelector('#app').innerHTML = `
                 id="cf-phone"
                 name="phone"
                 class="form-control"
-                placeholder="+1 (555) 000-0000"
+                placeholder="+1 (555) 010-0000"
                 aria-required="false"
                 autocomplete="tel"
                 maxlength="30"
@@ -804,12 +804,12 @@ document.querySelector('#app').innerHTML = `
         </div>
 
         <div class="footer__col">
-          <h4>Contact (Illustrative)</h4>
+          <h4>Contact [DEMO]</h4>
           <ul>
-            <li><a href="#estimate">${EMAIL_DISPLAY}</a></li>
-            <li><a href="#estimate">${PHONE_DISPLAY}</a></li>
-            <li><span>${ADDRESS_DISPLAY} (illustrative)</span></li>
-            <li><span>WhatsApp: Not configured</span></li>
+            <li><span class="footer__demo-contact">${EMAIL_DISPLAY} (illustrative)</span></li>
+            <li><span class="footer__demo-contact">${PHONE_DISPLAY} (illustrative)</span></li>
+            <li><span class="footer__demo-contact">${ADDRESS_DISPLAY}</span></li>
+            <li><span class="footer__demo-contact">WhatsApp: Not configured</span></li>
           </ul>
         </div>
 
@@ -1034,6 +1034,27 @@ let assistantCtrl = null
 let scopeHelperCtrl = null
 let syncMobileSticky = () => {}
 
+function setBackgroundInert(active, { includeHeader = true } = {}) {
+  const footerStage = document.querySelector('.footer')?.closest('.sheet-stage') || document.querySelector('.footer')
+  const targets = [
+    includeHeader ? navbar : null,
+    document.querySelector('main'),
+    footerStage,
+    document.getElementById('mobileStickyCta'),
+    document.querySelector('.assistant-root'),
+  ].filter(Boolean)
+
+  targets.forEach(el => {
+    if (active) {
+      el.setAttribute('inert', '')
+      el.inert = true
+    } else {
+      el.removeAttribute('inert')
+      el.inert = false
+    }
+  })
+}
+
 function isMobileNavOpen() {
   return Boolean(mobileDrawer?.classList.contains('mobile-drawer--open'))
 }
@@ -1054,6 +1075,7 @@ function closeMobileNav({ restoreFocus = false } = {}) {
   navToggle.setAttribute('aria-label', 'Open navigation menu')
   if (navToggleLabel) navToggleLabel.textContent = 'Menu'
   setDrawerFocusable(false)
+  setBackgroundInert(false)
   syncMobileSticky()
   if (restoreFocus) navToggle.focus()
 }
@@ -1071,7 +1093,11 @@ function openMobileNav() {
   if (assistantCtrl?.isOpen()) {
     assistantCtrl.close({ restoreFocus: false })
   }
+  setBackgroundInert(true, { includeHeader: false })
   syncMobileSticky()
+  if (drawerLinks[0]) {
+    window.requestAnimationFrame(() => drawerLinks[0].focus())
+  }
 }
 
 navToggle.addEventListener('click', () => {
@@ -1148,6 +1174,7 @@ function setupModal(modalEl, closeBtn, closeBtn2, openTriggers) {
     lastFocus = document.activeElement
     modalEl.classList.add('modal-backdrop--open')
     modalEl.setAttribute('aria-hidden', 'false')
+    setBackgroundInert(true, { includeHeader: true })
     syncMobileSticky()
     const first = modalEl.querySelector('button, [href], input, select, textarea')
     if (first) first.focus()
@@ -1155,8 +1182,9 @@ function setupModal(modalEl, closeBtn, closeBtn2, openTriggers) {
   function close() {
     modalEl.classList.remove('modal-backdrop--open')
     modalEl.setAttribute('aria-hidden', 'true')
+    setBackgroundInert(false)
     syncMobileSticky()
-    if (lastFocus) lastFocus.focus()
+    if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus()
   }
   openTriggers.forEach(trigger => {
     if (trigger) trigger.addEventListener('click', open)
@@ -1675,11 +1703,14 @@ form.addEventListener('submit', async (e) => {
   feedback.textContent = ''
 
   if (form.website_hp && form.website_hp.value) {
+    // Silent discard: never emit a false confirmation claiming the request was stored.
     form.reset()
+    selectedHotspots.clear()
+    syncHotspotsUI()
     prefSelect.value = 'Email'
     syncContactPreferenceUI()
+    if (scopeHelperCtrl) scopeHelperCtrl.syncSpace(null)
     updateSummary()
-    showToastWithTimer('')
     return
   }
 
