@@ -970,13 +970,25 @@ const navSectionThemes = [
 
 const desktopNavLinks = Array.from(document.querySelectorAll('.nav-links a[href^="#"]'))
 let navThemeRaf = 0
+let cachedNavHeight = navbar ? navbar.offsetHeight || 56 : 56
+
+function updateCachedNavHeight() {
+  if (!navbar) return
+  cachedNavHeight = Math.ceil(navbar.getBoundingClientRect().height || navbar.offsetHeight || 56)
+}
+
+if (navbar && 'ResizeObserver' in window) {
+  const navResizeObserver = new ResizeObserver(updateCachedNavHeight)
+  navResizeObserver.observe(navbar)
+}
 
 function syncChameleonNavbar() {
   navThemeRaf = 0
   const scrolled = window.scrollY > 40
   navbar.classList.toggle('navbar--scrolled', scrolled)
 
-  const probeY = Math.min(72, Math.max(36, navbar.getBoundingClientRect().height * 0.68))
+  // Switch theme right as the incoming section meets the bottom edge of the fixed navbar.
+  const probeY = Math.max(48, cachedNavHeight + 2)
   let active = navSectionThemes[0]
 
   for (let i = navSectionThemes.length - 1; i >= 0; i--) {
@@ -1027,7 +1039,19 @@ function scheduleChameleonNavbar() {
 }
 
 window.addEventListener('scroll', scheduleChameleonNavbar, { passive: true })
-window.addEventListener('resize', scheduleChameleonNavbar, { passive: true })
+window.addEventListener('resize', () => {
+  updateCachedNavHeight()
+  scheduleChameleonNavbar()
+}, { passive: true })
+window.addEventListener('load', () => {
+  updateCachedNavHeight()
+  syncChameleonNavbar()
+})
+window.addEventListener('pageshow', () => {
+  updateCachedNavHeight()
+  syncChameleonNavbar()
+})
+updateCachedNavHeight()
 syncChameleonNavbar()
 
 let assistantCtrl = null

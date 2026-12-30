@@ -96,6 +96,9 @@ body {
   min-height: 100vh;
   background-color: var(--ground);
   color: var(--ink);
+}
+
+main {
   overflow-x: clip;
 }
 
@@ -355,9 +358,16 @@ select:focus-visible {
   z-index: 100;
   background: transparent;
   border-bottom: 1px solid transparent;
+  padding-top: env(safe-area-inset-top, 0);
   padding-left: env(safe-area-inset-left, 0);
   padding-right: env(safe-area-inset-right, 0);
-  transition: background-color 240ms cubic-bezier(0.16, 1, 0.3, 1), border-color 240ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  /* Dedicated compositor layer prevents Android Chrome fixed-header drops over sticky canvas + transformed sheets */
+  transform: translate3d(0, 0, 0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  isolation: isolate;
+  will-change: transform;
+  transition: background-color 180ms ease, border-color 180ms ease;
 }
 
 /* Theme: hero (transparent over carved golden oak) */
@@ -388,11 +398,10 @@ select:focus-visible {
 
 .navbar[data-nav-theme="hero"]:not(.navbar--menu-open) .btn--nav,
 .navbar:not([data-nav-theme]):not(.navbar--scrolled):not(.navbar--menu-open) .btn--nav {
-  background: rgba(22, 17, 13, 0.52);
+  background: rgba(22, 17, 13, 0.72);
   color: #F3EDE2;
-  border: 1px solid rgba(243, 237, 226, 0.44);
-  box-shadow: inset 0 -2px 0 rgba(223, 175, 104, 0.72);
-  backdrop-filter: blur(8px);
+  border: 1px solid rgba(243, 237, 226, 0.48);
+  box-shadow: inset 0 -2px 0 rgba(223, 175, 104, 0.78);
 }
 
 .navbar[data-nav-theme="hero"]:not(.navbar--menu-open) .btn--nav:hover,
@@ -405,10 +414,9 @@ select:focus-visible {
 
 .navbar[data-nav-theme="hero"]:not(.navbar--menu-open) .nav-toggle,
 .navbar:not([data-nav-theme]):not(.navbar--scrolled):not(.navbar--menu-open) .nav-toggle {
-  background: rgba(22, 17, 13, 0.52);
-  border-color: rgba(243, 237, 226, 0.42);
+  background: rgba(22, 17, 13, 0.72);
+  border-color: rgba(243, 237, 226, 0.48);
   color: #F3EDE2;
-  backdrop-filter: blur(8px);
 }
 
 .navbar[data-nav-theme="hero"]:not(.navbar--menu-open) .nav-toggle__bar,
@@ -561,7 +569,8 @@ select:focus-visible {
   transform: scaleX(0);
   opacity: 0;
   pointer-events: none;
-  transition: opacity var(--transition), background-color 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+  transition: opacity var(--transition), background-color 220ms ease;
 }
 
 .navbar--scrolled .navbar__progress,
@@ -2384,7 +2393,7 @@ body:has(.modal-backdrop--open) {
   .mobile-drawer {
     display: block;
     position: fixed;
-    top: 56px;
+    top: calc(56px + env(safe-area-inset-top, 0));
     left: 0;
     right: 0;
     bottom: 0;
