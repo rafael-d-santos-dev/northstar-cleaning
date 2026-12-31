@@ -1,6 +1,6 @@
 {
   "name": "NorthStar Cleaning",
-  "description": "Professional residential and commercial cleaning service showcase website featuring service tiers, transparent pricing, interactive quote requests, and customer reviews.",
+  "description": "Calm residential and commercial cleaning showcase featuring space selection, care paths, operational standards, and a portfolio demo estimate request.",
   "permissions": [],
   "capabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

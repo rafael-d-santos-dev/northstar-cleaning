@@ -217,7 +217,6 @@ document.querySelector('#app').innerHTML = `
       <div class="nav-cta">
         <a href="#estimate" class="btn btn--primary btn--nav">Request an estimate</a>
         <button class="nav-toggle" id="navToggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileDrawer">
-          <span class="nav-toggle__label" aria-hidden="true">Menu</span>
           <span class="nav-toggle__bars" aria-hidden="true">
             <span class="nav-toggle__bar nav-toggle__bar--top"></span>
             <span class="nav-toggle__bar nav-toggle__bar--bottom"></span>
@@ -309,12 +308,7 @@ document.querySelector('#app').innerHTML = `
           <div class="hero__footer-row">
             <div class="hero__actions">
               <a href="#estimate" class="btn hero__btn-primary">Request an estimate</a>
-              <a href="#how-it-works" class="btn-text hero__btn-link">See how it works ${icon.arrowRight}</a>
             </div>
-            <p class="hero__hint" id="heroHint" aria-hidden="true">
-              <span class="hero__hint-pointer">Move cursor to clean</span>
-              <span class="hero__hint-touch">Swipe to clean</span>
-            </p>
           </div>
         </div>
       </div>
@@ -792,7 +786,7 @@ document.querySelector('#app').innerHTML = `
           </p>
         </div>
 
-        <div class="footer__col">
+        <div class="footer__col footer__col--nav">
           <h4>Company</h4>
           <ul>
             <li><a href="#space-choice">Choose space</a></li>
@@ -803,7 +797,7 @@ document.querySelector('#app').innerHTML = `
           </ul>
         </div>
 
-        <div class="footer__col">
+        <div class="footer__col footer__col--contact">
           <h4>Contact [DEMO]</h4>
           <ul>
             <li><span class="footer__demo-contact">${EMAIL_DISPLAY} (illustrative)</span></li>
@@ -813,7 +807,7 @@ document.querySelector('#app').innerHTML = `
           </ul>
         </div>
 
-        <div class="footer__col">
+        <div class="footer__col footer__col--legal">
           <h4>Privacy &amp; Legal</h4>
           <ul>
             <li><button type="button" class="footer__case-link" id="privacyLink">Privacy Policy</button></li>
@@ -954,7 +948,6 @@ document.querySelectorAll('.media-frame img').forEach(img => {
 /* ----- Navbar scroll + mobile drawer ----- */
 const navbar = document.getElementById('navbar')
 const navToggle = document.getElementById('navToggle')
-const navToggleLabel = navToggle?.querySelector('.nav-toggle__label')
 const mobileDrawer = document.getElementById('mobileDrawer')
 const drawerLinks = mobileDrawer ? Array.from(mobileDrawer.querySelectorAll('a')) : []
 
@@ -1097,7 +1090,6 @@ function closeMobileNav({ restoreFocus = false } = {}) {
   navbar.classList.remove('navbar--menu-open')
   navToggle.setAttribute('aria-expanded', 'false')
   navToggle.setAttribute('aria-label', 'Open navigation menu')
-  if (navToggleLabel) navToggleLabel.textContent = 'Menu'
   setDrawerFocusable(false)
   setBackgroundInert(false)
   syncMobileSticky()
@@ -1112,7 +1104,6 @@ function openMobileNav() {
   navToggle.classList.add('nav-toggle--open')
   navToggle.setAttribute('aria-expanded', 'true')
   navToggle.setAttribute('aria-label', 'Close navigation menu')
-  if (navToggleLabel) navToggleLabel.textContent = 'Close'
   setDrawerFocusable(true)
   if (assistantCtrl?.isOpen()) {
     assistantCtrl.close({ restoreFocus: false })

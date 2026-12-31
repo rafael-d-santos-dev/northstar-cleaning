@@ -298,35 +298,36 @@
 
 .assistant-launcher {
   position: fixed;
-  bottom: 24px;
-  right: 24px;
+  bottom: 20px;
+  right: 20px;
   z-index: 95;
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  justify-content: center;
+  gap: 0.45rem;
   min-width: 44px;
   min-height: 44px;
-  height: 46px;
-  padding: 0 1.1rem;
-  border: 1px solid rgba(223, 175, 104, 0.48);
+  height: 44px;
+  padding: 0 0.85rem;
+  border: 1px solid rgba(243, 237, 226, 0.24);
   border-radius: 2px;
-  background: var(--char);
-  color: var(--ground);
-  font-family: var(--font-display);
-  font-size: 0.98rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  background: rgba(22, 17, 13, 0.78);
+  color: rgba(243, 237, 226, 0.9);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
   line-height: 1;
-  box-shadow: inset 0 -2px 0 var(--oak), 0 10px 28px rgba(22, 17, 13, 0.28);
-  transition: background-color var(--transition), border-color var(--transition), box-shadow var(--transition), transform var(--transition);
+  box-shadow: 0 4px 14px rgba(22, 17, 13, 0.18);
+  transition: background-color var(--transition), border-color var(--transition), color var(--transition), box-shadow var(--transition), transform var(--transition);
 }
 
 .assistant-launcher:hover {
-  background: var(--char-surface);
-  border-color: var(--oak-bright);
-  box-shadow: inset 0 -3px 0 var(--oak-bright), 0 14px 32px rgba(22, 17, 13, 0.34);
-  transform: translateY(-2px);
+  background: rgba(22, 17, 13, 0.96);
+  border-color: var(--oak);
+  color: var(--ground);
+  box-shadow: inset 0 -2px 0 var(--oak), 0 8px 20px rgba(22, 17, 13, 0.24);
+  transform: translateY(-1px);
 }
 
 .assistant-launcher:active {
@@ -336,19 +337,21 @@
 .assistant-launcher:focus-visible {
   outline: 2px solid var(--oak-bright);
   outline-offset: 2px;
-  box-shadow: var(--focus-ring-light), 0 10px 28px rgba(22, 17, 13, 0.34);
+  background: rgba(22, 17, 13, 0.96);
+  color: var(--ground);
+  box-shadow: var(--focus-ring-light), 0 8px 20px rgba(22, 17, 13, 0.24);
 }
 
 .assistant-launcher__icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   flex-shrink: 0;
-  --logo-roof: #ffffff;
-  --logo-star-primary: var(--soft-mint);
-  --logo-star-highlight: var(--star-accent);
+  --logo-roof: #F3EDE2;
+  --logo-star-primary: var(--oak);
+  --logo-star-highlight: var(--oak-bright);
 }
 
 .assistant-launcher__icon svg {
@@ -717,10 +720,22 @@
 
 @media (max-width: 720px) {
   .assistant-launcher {
-    bottom: calc(16px + env(safe-area-inset-bottom, 0));
-    right: calc(16px + env(safe-area-inset-right, 0));
-    padding: 0 0.85rem;
-    font-size: 0.85rem;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0));
+    right: calc(14px + env(safe-area-inset-right, 0));
+    width: 44px;
+    padding: 0;
+  }
+
+  .assistant-launcher__label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   body:has(.mobile-sticky-cta--visible) .assistant-launcher {

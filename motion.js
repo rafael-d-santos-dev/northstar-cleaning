@@ -19,20 +19,17 @@ export function initHeroLiquidReveal({
 } = {}) {
   const frame = document.getElementById('heroFrame')
   const canvas = document.getElementById('heroLiquidCanvas')
-  const hint = document.getElementById('heroHint')
   if (!frame || !canvas || (!dirtyLandscapeSrc && !dirtyPortraitSrc)) return
 
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   if (prefersReduced) {
     canvas.hidden = true
-    if (hint) hint.hidden = true
     return
   }
 
   const ctx = canvas.getContext('2d')
   if (!ctx) {
     canvas.hidden = true
-    if (hint) hint.hidden = true
     return
   }
 
@@ -42,7 +39,6 @@ export function initHeroLiquidReveal({
   const dirtyLayerCtx = dirtyLayerCanvas.getContext('2d')
   if (!maskCtx || !dirtyLayerCtx) {
     canvas.hidden = true
-    if (hint) hint.hidden = true
     return
   }
 
@@ -64,21 +60,6 @@ export function initHeroLiquidReveal({
   let ambientPhase = 0
   let demoRunning = false
   let demoStart = 0
-  let userWipeDistance = 0
-  let prevUserPoint = null
-  let hintHidden = false
-
-  function trackUserHint(x, y) {
-    if (hintHidden || !hint) return
-    if (prevUserPoint) {
-      userWipeDistance += Math.hypot(x - prevUserPoint.x, y - prevUserPoint.y)
-    }
-    prevUserPoint = { x, y }
-    if (userWipeDistance >= 120) {
-      hintHidden = true
-      hint.classList.add('hero__hint--hidden')
-    }
-  }
 
   function rebuildDirtyLayer() {
     if (!imgReady || width <= 0 || height <= 0) return
@@ -317,7 +298,6 @@ export function initHeroLiquidReveal({
       lastPoint = null
     }
     const { x, y } = getLocalCoords(e)
-    trackUserHint(x, y)
     pendingPoints.push({ x, y, isTouch: e.pointerType !== 'mouse' })
     scheduleRender()
   }, { passive: true })
@@ -327,14 +307,12 @@ export function initHeroLiquidReveal({
     demoRunning = false
     lastPoint = null
     const { x, y } = getLocalCoords(e)
-    prevUserPoint = { x, y }
     pendingPoints.push({ x, y, isTouch: e.pointerType !== 'mouse' })
     scheduleRender()
   }, { passive: true })
 
   frame.addEventListener('pointerleave', () => {
     lastPoint = null
-    prevUserPoint = null
   }, { passive: true })
 
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null
@@ -394,7 +372,6 @@ export function initHeroLiquidReveal({
       return
     }
     canvas.hidden = true
-    if (hint) hint.hidden = true
   }
 
   if (typeof portraitMq.addEventListener === 'function') {
@@ -507,9 +484,9 @@ export function initChoreography() {
         scrub: true,
       },
     })
-    heroOutTl.to(heroShade, { opacity: 0.44, ease: 'none' }, 0)
+    heroOutTl.to(heroShade, { opacity: 0.44, duration: 1, ease: 'none' }, 0)
     if (heroActionsBar) {
-      heroOutTl.to(heroActionsBar, { y: isDesktop ? -18 : -10, opacity: 0, ease: 'none' }, 0)
+      heroOutTl.to(heroActionsBar, { y: isDesktop ? -22 : -10, opacity: 0, duration: isDesktop ? 0.55 : 1, ease: 'none' }, isDesktop ? 0.18 : 0)
     }
   }
 
